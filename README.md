@@ -39,7 +39,7 @@ Jugable directo desde el navegador. Sin dependencias de runtime externas.
 | Personaje | Clase | Pasiva |
 |---|---|---|
 | **NAYIB** | El Comandante | El mero mero. Recarga más rápido |
-| **LA TENCHIS CELIBER** | La Tenchis | Más rápida que el Pum. Resiste menos |
+| **LA TENCHIS CÉLIBER** | La Pupusera | La pupusera del barrio. Consejera y directa |
 | **COCOLITO** | El Payaso | El payaso de fierro. ¡Qué chivo, vos! |
 
 ## 🔫 Armas
