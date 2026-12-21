@@ -180,6 +180,17 @@ export type EnemyKind =
   | 'turret'
   | 'crawler';
 
+export const ENEMY_INFO: Record<EnemyKind, { name: string; desc: string }> = {
+  runner:   { name: 'El Bicho',        desc: 'Vecino corrompido. Camina y pega.' },
+  jumper:   { name: 'El Tacuazín',     desc: 'Zarigüeya endemoniada. Salta.' },
+  shooter:  { name: 'El Cuetero',      desc: 'Tirador de la mara. Dispara de lejos.' },
+  flyer:    { name: 'El Zope',         desc: 'Zopilote del Yermo. Vuela y pica.' },
+  bat:      { name: 'El Murciélago',   desc: 'Rápido y errático. Te persigue.' },
+  brute:    { name: 'El Mero Mero',    desc: 'Matón, lento y durísimo.' },
+  turret:   { name: 'La Torreta',      desc: 'Cristal que escupe ráfagas.' },
+  crawler:  { name: 'La Salamanquesa', desc: 'Se arrastra rápido y bajo.' },
+};
+
 // ---- Paleta (oscuridad + brasa + corrupción) ----
 export const PAL = {
   bg: '#06050a',

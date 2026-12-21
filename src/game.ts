@@ -8,6 +8,7 @@ import { buildBackground, buildPlayerSprites, buildTileSet, TileTheme } from './
 
 type GameState =
   | 'title'
+  | 'story'
   | 'charSelect'
   | 'instructions'
   | 'playing'
@@ -25,6 +26,46 @@ interface RankEntry {
 }
 
 const RANK_KEY = 'penumbra.ranking';
+
+const STORY_PAGES: { title: string; lines: string[] }[] = [
+  {
+    title: 'LA LEYENDA DEL CADEJO',
+    lines: [
+      'En las noches del campo anda un perro de ojos de fuego: el Cadejo.',
+      'Son dos. El blanco protege a los buenos. El negro corrompe y persigue.',
+      'El Cadejo Negro abrió la Grieta del Sol Negro y desató el Yermo sobre Velmarch.',
+    ],
+  },
+  {
+    title: 'LA MISIÓN',
+    lines: [
+      'La Orden del Alba Muerta mandó a sus tres mejores cazadores a cerrar la grieta.',
+      'Cruzá el Panteón de la Mara y la Colonia en Ruinas, vencé a los jefes',
+      'y llegá al Sol Negro. Esa es la OPERACIÓN CADEJO.',
+    ],
+  },
+  {
+    title: 'LOS CAZADORES',
+    lines: [
+      'NAYIB — El Comandante: el mero mero, recarga rápido.',
+      'LA TENCHIS CÉLIBER — La Pupusera del barrio, rápida y directa (Julio Yúdice).',
+      'COCOLITO — El Payaso de todos, aguanta todo (Roberto Alfaro).',
+    ],
+  },
+  {
+    title: 'LOS ENEMIGOS',
+    lines: [
+      'El Bicho — vecino corrompido, te persigue.',
+      'El Tacuazín — zarigüeya que salta.',
+      'El Cuetero — tirador, dispara de lejos.',
+      'El Zope — zopilote que vuela y pica.',
+      'El Murciélago — rápido y errático.',
+      'El Mero Mero — matón lento y duro.',
+      'La Torreta — cristal que escupe ráfagas.',
+      'La Salamanquesa — se arrastra bajo y rápido.',
+    ],
+  },
+];
 
 export class Game implements GameCtx {
   // --- GameCtx ---
@@ -46,6 +87,7 @@ export class Game implements GameCtx {
   levelIndex = 0;
   selectedChar: CharacterId = 'nayib';
   private bossSpawned = false;
+  private storyPage = 0;
   private respawnPoint = { x: 0, y: 0 };
   private levelClearT = 0;
   private levelClearing = false;
@@ -84,6 +126,10 @@ export class Game implements GameCtx {
   }
   addScore(n: number): void {
     this.score += n;
+  }
+  notify(text: string): void {
+    this.toastText = text;
+    this.toastT = 1.4;
   }
   addPickup(type: string): void {
     if ((WEAPONS as Record<string, unknown>)[type]) {
@@ -198,6 +244,20 @@ export class Game implements GameCtx {
       case 'title':
         if (this.input.consume('confirm')) {
           this.audio.unlock();
+          this.storyPage = 0;
+          this.state = 'story';
+        }
+        break;
+      case 'story':
+        if (this.input.consume('confirm')) {
+          this.storyPage++;
+          if (this.storyPage >= STORY_PAGES.length) {
+            this.storyPage = 0;
+            this.state = 'charSelect';
+          }
+        }
+        if (this.input.consume('pause')) {
+          this.storyPage = 0;
           this.state = 'charSelect';
         }
         break;
@@ -376,6 +436,9 @@ export class Game implements GameCtx {
     switch (this.state) {
       case 'title':
         this.drawTitle();
+        break;
+      case 'story':
+        this.drawStory();
         break;
       case 'charSelect':
         this.drawCharSelect();
@@ -578,6 +641,31 @@ export class Game implements GameCtx {
       g.fillStyle = '#e8e0d0';
       g.font = '11px monospace';
       g.fillText('PRESIONÁ ENTER, ¡QUÉ ONDAS!', VIEW_W / 2, VIEW_H - 30);
+    }
+    g.textAlign = 'left';
+  }
+
+  private drawStory(): void {
+    const g = this.g;
+    const page = STORY_PAGES[Math.min(this.storyPage, STORY_PAGES.length - 1)];
+    g.fillStyle = '#06050a';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 14px monospace';
+    g.fillText(page.title, VIEW_W / 2, 22);
+    g.textAlign = 'left';
+    g.fillStyle = '#e8e0d0';
+    const bestiary = this.storyPage === 3;
+    g.font = `${bestiary ? 8 : 10}px monospace`;
+    const lineH = bestiary ? 12 : 16;
+    page.lines.forEach((ln, i) => g.fillText(ln, 14, 50 + i * lineH));
+    g.textAlign = 'center';
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillStyle = '#e8e0d0';
+      g.font = '10px monospace';
+      const prompt = this.storyPage >= 3 ? 'ENTER para elegir cazador' : 'ENTER para seguir · ESC para saltar';
+      g.fillText(prompt, VIEW_W / 2, VIEW_H - 14);
     }
     g.textAlign = 'left';
   }

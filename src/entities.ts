@@ -3,6 +3,7 @@ import {
   CHARACTERS,
   CharacterDef,
   CharacterId,
+  ENEMY_INFO,
   EnemyKind,
   GRAVITY,
   MAX_FALL,
@@ -62,6 +63,7 @@ export interface GameCtx {
   addProjectile(p: Projectile): void;
   addParticle(p: Particle): void;
   addScore(n: number): void;
+  notify(text: string): void;
   addPickup(type: string): void;
   shake(amount: number): void;
   boss: Boss | null;
@@ -776,6 +778,7 @@ export class Enemy implements Body {
       this.dead = true;
       this.deathT = 0.35;
       ctx.addScore(this.stats.score);
+      ctx.notify(ENEMY_INFO[this.kind].name + ' eliminado');
       ctx.audio.explosion();
       for (let i = 0; i < 10; i++) {
         const a = Math.random() * Math.PI * 2;
