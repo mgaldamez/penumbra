@@ -639,6 +639,17 @@ export class Game implements GameCtx {
       g.drawImage(bg, 0, 0);
     }
 
+    // oscurecer los pozos para que se lean como vacío (no el suelo del fondo)
+    const groundY = this.level.spec.groundRow * TILE;
+    for (const [a, b] of this.level.spec.pits) {
+      const px = a * TILE - this.cameraX;
+      const pw = (b - a + 1) * TILE;
+      if (px + pw >= 0 && px <= VIEW_W) {
+        g.fillStyle = '#030208';
+        g.fillRect(px, groundY, pw, VIEW_H - groundY);
+      }
+    }
+
     // tiles
     let tiles = this.tileSets.get(theme);
     if (!tiles) {
