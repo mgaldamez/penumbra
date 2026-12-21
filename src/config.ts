@@ -138,7 +138,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     cooldownMult: 0.8,
     projectileScale: 1.0,
     desc: 'El mero mero. Recarga más rápido.',
-    catchphrase: '¡Vamos, cheros!',
+    catchphrase: '¡Directo al CECOT!',
     coat: '#22304a',
     trim: '#c8d4e8',
     skin: '#e0b890',
