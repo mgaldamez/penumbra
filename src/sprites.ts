@@ -238,7 +238,7 @@ export type PlayerAnim = 'idle' | 'run' | 'jump' | 'crouch' | 'death' | 'hurt';
 
 export interface PlayerSprites {
   idle: HTMLCanvasElement;
-  run: HTMLCanvasElement[]; // 2 frames
+  run: HTMLCanvasElement[]; // 4 frames
   jump: HTMLCanvasElement;
   crouch: HTMLCanvasElement;
   death: HTMLCanvasElement;
@@ -382,7 +382,7 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
   g.clearRect(0, 0, W, H);
 
   const crouched = anim === 'crouch';
-  const headY = crouched ? 2 : 0;
+  const headY = crouched ? 1 : 0;
   const bodyTop = crouched ? 6 : 6;
   const legTop = crouched ? 10 : 16;
   const isNayib = ch.id === 'nayib';
@@ -399,16 +399,20 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
 
   // head
   rect(g, headX, headY, headW, 5, skin);
-  // hair
+
+  // hair / wig (leave the forehead clear for the eyebrows)
   if (isCocolito) {
-    rect(g, 3, headY, 10, 2, hair);
-    rect(g, 3, headY + 1, 1, 2, hair);
-    rect(g, 12, headY + 1, 1, 2, hair);
+    rect(g, 3, headY, 10, 1, hair);
+    rect(g, 3, headY + 1, 2, 1, hair);
+    rect(g, 11, headY + 1, 2, 1, hair);
+    px(g, 3, headY + 2, hair);
+    px(g, 12, headY + 2, hair);
   } else {
-    rect(g, 4, headY, 8, 2, hair);
+    rect(g, 4, headY, 8, 1, hair);
     rect(g, 4, headY + 1, 1, 2, hair);
     rect(g, 11, headY + 1, 1, 2, hair);
   }
+
   // long hair trailing behind LA TENCHIS CELIBER
   if (isTenchis) {
     rect(g, 3, headY + 1, 2, 8, hair);
@@ -416,27 +420,55 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
     rect(g, 4, headY + 6, 2, 3, hair);
   }
 
-  // face: eyes / glasses / mouth
+  // face: eyebrows, eyes with a white glint, and character-specific mouths
   if (anim === 'death') {
     px(g, 8, headY + 1, '#14141a'); px(g, 9, headY + 2, '#14141a');
     px(g, 8, headY + 2, '#14141a'); px(g, 9, headY + 1, '#14141a');
-  } else if (isNayib) {
-    // dark sunglasses over the eyes
-    rect(g, 5, headY + 2, 6, 1, '#11131a');
-    px(g, 6, headY + 2, '#3a4a68');
-  } else if (isCocolito) {
-    px(g, 7, headY + 2, '#14141a');
-    px(g, 10, headY + 2, '#14141a');
+    px(g, 8, headY + 4, '#14141a');
   } else {
-    px(g, 8, headY + 2, '#14141a');
-    px(g, 9, headY + 2, '#14141a');
+    if (isCocolito) {
+      // raised brows framing the wide face
+      rect(g, 5, headY + 1, 2, 1, '#14141a');
+      rect(g, 9, headY + 1, 2, 1, '#14141a');
+    } else if (isTenchis) {
+      // soft, thin brows
+      px(g, 6, headY + 1, '#14141a');
+      px(g, 9, headY + 1, '#14141a');
+    } else {
+      // NAYIB: flat, firm brows
+      rect(g, 5, headY + 1, 2, 1, '#14141a');
+      rect(g, 9, headY + 1, 2, 1, '#14141a');
+    }
+
+    // 2x2 eyes with a white shine; NAYIB keeps his dark shades
+    if (isNayib) {
+      rect(g, 5, headY + 2, 6, 2, '#11131a');
+      px(g, 6, headY + 2, '#3a4a68');
+    } else {
+      rect(g, 5, headY + 2, 2, 2, '#14141a');
+      px(g, 5, headY + 2, '#ffffff');
+      rect(g, 9, headY + 2, 2, 2, '#14141a');
+      px(g, 9, headY + 2, '#ffffff');
+    }
+
+    // red clown nose between COCOLITO's eyes
+    if (isCocolito) {
+      rect(g, 7, headY + 2, 2, 2, '#e0405a');
+      px(g, 7, headY + 2, '#ff8a9a');
+    }
+
+    if (isCocolito) {
+      // huge toothy smile
+      rect(g, 5, headY + 4, 6, 1, '#14141a');
+      for (let x = 6; x <= 9; x++) px(g, x, headY + 4, '#ffffff');
+    } else if (isTenchis) {
+      // warm, wide smile
+      rect(g, 6, headY + 4, 4, 1, '#14141a');
+    } else {
+      // NAYIB: firm, straight mouth
+      rect(g, 7, headY + 4, 2, 1, '#14141a');
+    }
   }
-  // clown nose for COCOLITO
-  if (isCocolito) {
-    px(g, 8, headY + 3, '#e0405a');
-    px(g, 9, headY + 3, '#e0405a');
-  }
-  px(g, 8, headY + 4, '#14141a');
 
   if (anim === 'death') {
     // fallen body
@@ -465,6 +497,51 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
     rect(g, shoulderRX, bodyTop + 1, shoulderW, 3, trim);
   }
 
+  // character-specific torso details
+  if (isNayib) {
+    if (crouched) {
+      // belt with buckle
+      rect(g, torsoX, bodyTop + 5, torsoW, 1, '#14161e');
+      rect(g, 7, bodyTop + 5, 2, 1, trim);
+    } else {
+      // diagonal rifle strap across the chest (trim)
+      for (let i = 0; i < 8; i++) {
+        const x = 5 + Math.round((i * 5) / 7);
+        px(g, x, bodyTop + 1 + i, trim);
+      }
+      // belt with buckle
+      rect(g, torsoX, bodyTop + 9, torsoW, 1, '#14161e');
+      rect(g, 7, bodyTop + 9, 2, 1, trim);
+    }
+  }
+
+  if (isTenchis) {
+    if (!crouched) {
+      // dress silhouette: the coat widens toward the hem
+      rect(g, 3, bodyTop + 6, 10, 4, coat);
+      rect(g, 2, bodyTop + 8, 12, 2, coat);
+      // apron (trim) with shoulder straps
+      rect(g, 6, bodyTop + 2, 1, 2, trim);
+      rect(g, 9, bodyTop + 2, 1, 2, trim);
+      rect(g, 6, bodyTop + 4, 4, 5, trim);
+    } else {
+      // apron while crouched
+      rect(g, 6, bodyTop + 2, 4, 4, trim);
+    }
+  }
+
+  if (isCocolito) {
+    // ruffled collar (trim) just below the neck stripe
+    px(g, 4, bodyTop + 1, trim);
+    px(g, 6, bodyTop + 1, trim);
+    px(g, 8, bodyTop + 1, trim);
+    px(g, 10, bodyTop + 1, trim);
+    // buttons down the front
+    rect(g, 7, bodyTop + 4, 2, 1, trim);
+    rect(g, 7, bodyTop + 6, 2, 1, trim);
+    rect(g, 7, bodyTop + 8, 2, 1, trim);
+  }
+
   // long hair lock falling down the back of LA TENCHIS CELIBER
   if (isTenchis && !crouched) {
     rect(g, 3, bodyTop, 2, 5, hair);
@@ -478,16 +555,31 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
     rect(g, 9, legTop, 3, 5, coat);
     px(g, 5, legTop + 5, boot); px(g, 9, legTop + 5, boot);
   } else if (anim === 'run') {
-    if (frame === 0) {
+    const f = ((frame % 4) + 4) % 4;
+    if (f === 0) {
+      // left leg planted back, right leg lifted forward
       rect(g, 4, legTop, 3, 7, coat);
-      rect(g, 10, legTop, 3, 5, coat);
       rect(g, 4, legTop + 6, 4, 2, boot);
+      rect(g, 10, legTop, 3, 5, coat);
       rect(g, 10, legTop + 4, 4, 2, boot);
-    } else {
-      rect(g, 6, legTop, 3, 5, coat);
+    } else if (f === 1) {
+      // passing stride: left leg planted, right descending
+      rect(g, 5, legTop, 3, 7, coat);
+      rect(g, 5, legTop + 6, 4, 2, boot);
+      rect(g, 8, legTop, 3, 6, coat);
+      rect(g, 8, legTop + 5, 4, 2, boot);
+    } else if (f === 2) {
+      // right leg planted forward, left leg lifted back
+      rect(g, 5, legTop, 3, 5, coat);
+      rect(g, 5, legTop + 4, 4, 2, boot);
       rect(g, 9, legTop, 3, 7, coat);
-      rect(g, 6, legTop + 4, 4, 2, boot);
       rect(g, 9, legTop + 6, 4, 2, boot);
+    } else {
+      // passing stride: right leg planted, left descending
+      rect(g, 5, legTop, 3, 6, coat);
+      rect(g, 5, legTop + 5, 4, 2, boot);
+      rect(g, 8, legTop, 3, 7, coat);
+      rect(g, 8, legTop + 6, 4, 2, boot);
     }
   } else if (crouched) {
     rect(g, 4, legTop, 8, 4, coat);
@@ -508,6 +600,8 @@ export function buildPlayerSprites(ch: CharacterDef): PlayerSprites {
     run: [
       make(16, 24, (g) => drawPlayerBody(g, ch, 'run', 0)),
       make(16, 24, (g) => drawPlayerBody(g, ch, 'run', 1)),
+      make(16, 24, (g) => drawPlayerBody(g, ch, 'run', 2)),
+      make(16, 24, (g) => drawPlayerBody(g, ch, 'run', 3)),
     ],
     jump: make(16, 24, (g) => drawPlayerBody(g, ch, 'jump', 0)),
     crouch: make(16, 24, (g) => drawPlayerBody(g, ch, 'crouch', 0)),

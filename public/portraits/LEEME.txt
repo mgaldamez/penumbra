@@ -1,0 +1,9 @@
+Guardá acá los retratos de personajes generados por Antigravity/Gemini.
+
+Nombres esperados (cuerpo completo, orientación vertical, pixel art):
+  nayib.png     NAYIB "El Comandante"
+  tenchis.png   LA TENCHIS CÉLIBER "La Pupusera"
+  cocolito.png  COCOLITO "El Payaso"
+  cadejo.png    EL CADEJO BLANCO "El Guardián" (secreto)
+
+Si no existe el retrato, el juego usa el sprite procedural (como ahora).

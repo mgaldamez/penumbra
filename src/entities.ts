@@ -41,7 +41,7 @@ const DASH_COOLDOWN = 0.5;
 const COYOTE_TIME = 0.1;
 const JUMP_BUFFER_TIME = 0.12;
 const JUMP_CUT_MULT = 0.4;
-const RUN_CYCLE_BASE = 0.1;
+const RUN_CYCLE_BASE = 0.08; // seconds per run frame at full speed
 
 let NEXT_ID = 1;
 function nextId(): number {
@@ -646,7 +646,7 @@ export class Player implements Body {
       const frameInterval = RUN_CYCLE_BASE / Math.max(0.35, speedRatio);
       while (this.animT >= frameInterval) {
         this.animT -= frameInterval;
-        this.runFrame = (this.runFrame + 1) % 2;
+        this.runFrame = (this.runFrame + 1) % 4;
       }
     }
 
