@@ -17,6 +17,7 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - S11 — (usuario) "Mejora los movimientos también." → dash con i-frames, coyote time, jump buffering, salto de altura variable, animaciones más fluidas.
 - S12 — (usuario) "También ponele una ayuda para ver los comandos y teclas." → pantalla/overlay de ayuda con todos los comandos y teclas, accesible en cualquier momento (tecla F1/H), que vuelva al estado anterior al cerrar.
 - S13 — (usuario) "Al inicio del juego puedes introducir como la historia del cadejo y los personajes así todo mundo sabe quienes son, además ayúdame a entender quienes son los enemigos, no lo entiendo." → pantalla de historia intro (leyenda del Cadejo, misión, cazadores) + bestiario de los 8 enemigos con nombre y descripción, y nombre del enemigo al matarlo.
+- S14 — (usuario) "Podes poner algunos secretos y algo oculto, revisa los criterios a ver que cumplimos." → Código Konami (↑↑↓↓←→←→BA → 30 vidas), personaje oculto EL CADEJO BLANCO (desbloqueable al ganar, persistido), Pupusas de Oro ocultas en los niveles (contador de secretos).
 
 ## Tasks
 
@@ -37,6 +38,7 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - T15 (S10,S11) Integración de ambos subagentes + verificación en navegador + commit. Route: parent.
 - T16 (S12) Ayuda de comandos/teclas accesible en todo momento (F1/H). Route: parent (post-subagentes).
 - T17 (S13) Historia intro + bestiario de enemigos + nombre al matar. Route: subagent (writer).
+- T18 (S14) Secretos: Konami (30 vidas), CADEJO BLANCO oculto, Pupusas de Oro. Route: subagent (writer).
 
 ## Log
 
@@ -49,3 +51,4 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - L7 — Nombre final: "PENUMBRA: Operación Cadejo" (el Cadejo = perro sobrenatural del folklore centroamericano; blanco protege, negro corrompe). Subagentes: contenido salvadoreño + movimiento + ayuda, integrados y verificados. README con herramientas de IA (gentle-ai, DeepSeek V4 Pro, DeepSeek V4.1 Flash, gentle-shell-gpui).
 - L8 — (usuario) "al inicio del juego puedes introducir como la historia del cadejo y los personajes asi todo mundo sabe quienes son, ademas ayudame a entender quienes son los enemigos, no lo entiendo"
 - L9 — Personajes finales: LA TENCHIS CÉLIBER (La Pupusera, personaje de Julio Yúdice) y COCOLITO (El Payaso, Roberto Alfaro).
+- L10 — (usuario) "podes poner algunos secretos y algo oculto, revisa los criterios a ver que cumplimos"

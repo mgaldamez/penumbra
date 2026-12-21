@@ -9,7 +9,7 @@ export interface EnemySpawn {
 }
 
 export interface PickupSpawn {
-  type: WeaponType | 'speed' | 'shield' | 'life';
+  type: WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa';
   x: number; // tiles
   y: number; // tiles
 }
@@ -265,6 +265,9 @@ export const LEVEL1: LevelSpec = {
     { type: 'speed', x: 42, y: 13 },
     { type: 'flame', x: 90, y: 13 },
     { type: 'rocket', x: 110, y: 13 },
+    { type: 'goldpupusa', x: 31, y: 7 },
+    { type: 'goldpupusa', x: 69, y: 6 },
+    { type: 'goldpupusa', x: 97, y: 5 },
   ],
   boss: 'brute', // jefe del cementerio (variante gigante)
   bossX: 122,
@@ -336,6 +339,9 @@ export const LEVEL2: LevelSpec = {
     { type: 'life', x: 68, y: 13 },
     { type: 'flame', x: 88, y: 13 },
     { type: 'rocket', x: 102, y: 13 },
+    { type: 'goldpupusa', x: 27, y: 6 },
+    { type: 'goldpupusa', x: 73, y: 6 },
+    { type: 'goldpupusa', x: 99, y: 5 },
   ],
   boss: 'brute',
   bossX: 122,

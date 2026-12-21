@@ -96,7 +96,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
 export const WEAPON_ORDER: WeaponType[] = ['normal', 'spread', 'laser', 'flame', 'rocket'];
 
 // ---- Personajes ----
-export type CharacterId = 'nayib' | 'tenchis' | 'cocolito';
+export type CharacterId = 'nayib' | 'tenchis' | 'cocolito' | 'cadejo';
 
 export interface CharacterDef {
   id: CharacterId;
@@ -164,6 +164,22 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     trim: '#ffd27a',
     skin: '#e8c8a8',
     hair: '#ff7a2a',
+  },
+  cadejo: {
+    id: 'cadejo',
+    name: 'EL CADEJO BLANCO',
+    title: 'El Guardián',
+    hp: 120,
+    speed: 165,
+    jump: 440,
+    damageMult: 1.1,
+    cooldownMult: 0.85,
+    projectileScale: 1.2,
+    desc: 'El perro que te guía. Rápido y leal.',
+    coat: '#e8e8f0',
+    trim: '#b0b0cc',
+    skin: '#d8d8e8',
+    hair: '#f8f8ff',
   },
 };
 

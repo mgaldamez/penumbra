@@ -1,5 +1,9 @@
 # 🕯️ PENUMBRA: Operación Cadejo
 
+<a href="https://github.com/Gentleman-Programming/gentle-ai">
+  <img width="220" src="https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/docs/assets/brand/built-with-gentle-ai.png" alt="Built with Gentle-AI" />
+</a>
+
 Run & Gun 2D de desplazamiento lateral, estilo los clásicos de los 90 (tipo Contra), con universo original de **fantasía oscura salvadoreña** y pixel art 16-bit **procedural** (100% dibujado por código).
 
 > Una grieta de sombras (el **Yermo**) corrompió el reino de **Velmarch**. Tres cazadores de la **Orden del Alba Muerta** cruzan tierras malditas para cerrar la **Grieta del Sol Negro**.

@@ -26,6 +26,19 @@ interface RankEntry {
 }
 
 const RANK_KEY = 'penumbra.ranking';
+const UNLOCK_KEY = 'penumbra.unlockedCadejo';
+const KONAMI_SEQ = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+  'KeyB',
+  'KeyA',
+];
 
 const STORY_PAGES: { title: string; lines: string[] }[] = [
   {
@@ -88,6 +101,7 @@ export class Game implements GameCtx {
   selectedChar: CharacterId = 'nayib';
   private bossSpawned = false;
   private storyPage = 0;
+  private menuIndex = 0;
   private respawnPoint = { x: 0, y: 0 };
   private levelClearT = 0;
   private levelClearing = false;
@@ -95,6 +109,11 @@ export class Game implements GameCtx {
   private bannerText = '';
   private toastT = 0;
   private toastText = '';
+  private konami = false;
+  private konamiIdx = 0;
+  private cadejoUnlocked = false;
+  private secretsFound = 0;
+  private secretsTotal = 0;
   private shakeT = 0;
   private animT = 0;
   private blinkT = 0;
@@ -111,6 +130,28 @@ export class Game implements GameCtx {
     this.player = new Player('nayib', { x: 0, y: 0 });
     this.respawnPoint = { ...LEVELS[0].spawn };
     window.addEventListener('keydown', () => this.audio.unlock(), { once: true });
+    try {
+      this.cadejoUnlocked = localStorage.getItem(UNLOCK_KEY) === '1';
+    } catch {
+      /* almacenamiento no disponible */
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.code === KONAMI_SEQ[this.konamiIdx]) {
+        this.konamiIdx++;
+        if (this.konamiIdx >= KONAMI_SEQ.length) {
+          this.konamiIdx = 0;
+          if (this.state === 'title') {
+            this.konami = true;
+            this.audio.unlock();
+            this.audio.pickup();
+            this.toastText = '¡CÓDIGO CLÁSICO! 30 VIDAS, CHERO.';
+            this.toastT = 2.5;
+          }
+        }
+      } else {
+        this.konamiIdx = 0;
+      }
+    });
     this.audio.startMusic('menu');
     requestAnimationFrame(this.loop);
   }
@@ -137,6 +178,13 @@ export class Game implements GameCtx {
     } else if (type === 'life') this.toastText = '¡Pupusa! +1 vida';
     else if (type === 'speed') this.toastText = '¡El Pum!';
     else if (type === 'shield') this.toastText = '¡La Coraza!';
+    else if (type === 'goldpupusa') {
+      this.secretsFound++;
+      this.addScore(1000);
+      this.toastText = '¡PUPUSA DE ORO! Secreto ' + this.secretsFound + '/' + this.secretsTotal;
+      this.toastT = 1.8;
+      return;
+    }
     this.toastT = 1.6;
   }
   shake(amount: number): void {
@@ -176,6 +224,8 @@ export class Game implements GameCtx {
     this.bossSpawned = false;
     this.levelClearing = false;
     this.levelClearT = 0;
+    this.secretsFound = 0;
+    this.secretsTotal = spec.pickups.filter((p) => p.type === 'goldpupusa').length;
     this.respawnPoint = { ...spec.spawn };
     this.player = new Player(this.selectedChar, { ...spec.spawn });
     this.cameraX = 0;
@@ -199,6 +249,7 @@ export class Game implements GameCtx {
   private startRun(): void {
     this.score = 0;
     this.loadLevel(0);
+    if (this.konami) this.player.lives = 30;
     this.state = 'playing';
     this.audio.startMusic('level');
   }
@@ -242,10 +293,34 @@ export class Game implements GameCtx {
 
     switch (this.state) {
       case 'title':
+        if (this.input.consume('up')) {
+          this.menuIndex = (this.menuIndex + 3) % 4;
+          this.audio.unlock();
+          this.audio.pickup();
+        }
+        if (this.input.consume('down')) {
+          this.menuIndex = (this.menuIndex + 1) % 4;
+          this.audio.unlock();
+          this.audio.pickup();
+        }
         if (this.input.consume('confirm')) {
           this.audio.unlock();
-          this.storyPage = 0;
-          this.state = 'story';
+          switch (this.menuIndex) {
+            case 0:
+              this.storyPage = 0;
+              this.state = 'story';
+              break;
+            case 1:
+              this.returnState = 'title';
+              this.state = 'help';
+              break;
+            case 2:
+              this.state = 'ranking';
+              break;
+            case 3:
+              this.audio.setMuted(!this.audio.isMuted());
+              break;
+          }
         }
         break;
       case 'story':
@@ -263,11 +338,11 @@ export class Game implements GameCtx {
         break;
       case 'charSelect':
         if (this.input.consume('left')) {
-          this.selectedChar = cycleChar(this.selectedChar, -1);
+          this.selectedChar = cycleChar(this.selectedChar, -1, this.getSelectableChars());
           this.audio.pickup();
         }
         if (this.input.consume('right')) {
-          this.selectedChar = cycleChar(this.selectedChar, 1);
+          this.selectedChar = cycleChar(this.selectedChar, 1, this.getSelectableChars());
           this.audio.pickup();
         }
         if (this.input.consume('confirm')) {
@@ -354,6 +429,12 @@ export class Game implements GameCtx {
           this.loadLevel(this.levelIndex + 1);
         } else {
           this.saveScore();
+          this.cadejoUnlocked = true;
+          try {
+            localStorage.setItem(UNLOCK_KEY, '1');
+          } catch {
+            /* almacenamiento no disponible */
+          }
           this.state = 'victory';
           this.audio.stopMusic();
         }
@@ -520,11 +601,16 @@ export class Game implements GameCtx {
     const p = this.player;
     g.textBaseline = 'top';
 
-    // vidas (corazones)
-    for (let i = 0; i < 3; i++) {
-      const x = 8 + i * 14;
-      g.fillStyle = i < p.lives ? '#e0405a' : '#3a2a30';
-      drawHeart(g, x, 8, 5);
+    // vidas (corazones) — hasta 5 corazones, y contador si hay más
+    const shown = Math.min(5, Math.max(0, p.lives));
+    g.fillStyle = '#e0405a';
+    for (let i = 0; i < shown; i++) {
+      drawHeart(g, 8 + i * 14, 8, 5);
+    }
+    if (p.lives > 5) {
+      g.fillStyle = '#e0405a';
+      g.font = 'bold 9px monospace';
+      g.fillText('x' + p.lives, 8 + shown * 14 + 2, 8);
     }
 
     // barra de HP
@@ -624,13 +710,34 @@ export class Game implements GameCtx {
     g.textAlign = 'center';
     g.fillStyle = '#7a3cff';
     g.font = 'bold 30px monospace';
-    g.fillText('PENUMBRA', VIEW_W / 2, 110);
+    g.fillText('PENUMBRA', VIEW_W / 2, 96);
     g.fillStyle = '#ffb347';
     g.font = 'bold 11px monospace';
-    g.fillText('— OPERACIÓN CADEJO —', VIEW_W / 2, 140);
+    g.fillText('— OPERACIÓN CADEJO —', VIEW_W / 2, 122);
     g.fillStyle = '#8a8a98';
     g.font = '8px monospace';
-    g.fillText('Cazá al Cadejo Negro y cerrá la Grieta del Sol Negro.', VIEW_W / 2, 156);
+    g.fillText('Cazá al Cadejo Negro y cerrá la Grieta del Sol Negro.', VIEW_W / 2, 138);
+
+    // menú
+    const items = ['JUGAR', 'AYUDA', 'RANKING', 'SONIDO: ' + (this.audio.isMuted() ? 'NO' : 'SÍ')];
+    const startY = 168;
+    for (let i = 0; i < items.length; i++) {
+      const y = startY + i * 20;
+      if (i === this.menuIndex) {
+        g.fillStyle = '#1a1430';
+        g.fillRect(VIEW_W / 2 - 74, y - 12, 148, 18);
+        g.strokeStyle = '#ffb347';
+        g.strokeRect(VIEW_W / 2 - 74, y - 12, 148, 18);
+        g.fillStyle = '#ffd27a';
+        g.font = 'bold 12px monospace';
+        g.fillText('▶ ' + items[i], VIEW_W / 2, y);
+      } else {
+        g.fillStyle = '#8a8a98';
+        g.font = '12px monospace';
+        g.fillText(items[i], VIEW_W / 2, y);
+      }
+    }
+
     // siluetas
     g.fillStyle = '#0e0a18';
     for (let i = 0; i < 12; i++) {
@@ -639,8 +746,8 @@ export class Game implements GameCtx {
     }
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
       g.fillStyle = '#e8e0d0';
-      g.font = '11px monospace';
-      g.fillText('PRESIONÁ ENTER, ¡QUÉ ONDAS!', VIEW_W / 2, VIEW_H - 30);
+      g.font = '9px monospace';
+      g.fillText('↑ ↓ para elegir · ENTER para confirmar', VIEW_W / 2, VIEW_H - 24);
     }
     g.textAlign = 'left';
   }
@@ -679,15 +786,16 @@ export class Game implements GameCtx {
     g.font = 'bold 14px monospace';
     g.fillText('ELIGE TU CAZADOR', VIEW_W / 2, 20);
 
-    const chs = CHARACTER_ORDER;
+    const chs = this.getSelectableChars();
+    const boxW = chs.length > 3 ? 90 : 80;
     for (let i = 0; i < chs.length; i++) {
-      const cx = VIEW_W / 2 + (i - 1) * 120;
+      const cx = VIEW_W / 2 + (i - (chs.length - 1) / 2) * 100;
       const sel = chs[i] === this.selectedChar;
       if (sel) {
         g.fillStyle = '#1a1430';
-        g.fillRect(cx - 40, 30, 80, 160);
+        g.fillRect(cx - boxW / 2, 30, boxW, 160);
         g.strokeStyle = '#ffb347';
-        g.strokeRect(cx - 40, 30, 80, 160);
+        g.strokeRect(cx - boxW / 2, 30, boxW, 160);
       }
       const char = CHARACTERS[chs[i]];
       // retrato
@@ -815,13 +923,14 @@ export class Game implements GameCtx {
     g.textAlign = 'center';
     g.fillStyle = '#d0283a';
     g.font = 'bold 22px monospace';
-    g.fillText('¡TE PISARON, CIPOTE!', VIEW_W / 2, VIEW_H / 2 - 30);
+    g.fillText('¡TE PISARON, CIPOTE!', VIEW_W / 2, VIEW_H / 2 - 34);
     g.fillStyle = '#e8e0d0';
     g.font = '11px monospace';
-    g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2);
-    g.fillText('Perdiste los tres corazones...', VIEW_W / 2, VIEW_H / 2 + 16);
+    g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2 - 6);
+    g.fillText('Secretos: ' + this.secretsFound + '/' + this.secretsTotal, VIEW_W / 2, VIEW_H / 2 + 10);
+    g.fillText('Perdiste los tres corazones...', VIEW_W / 2, VIEW_H / 2 + 26);
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
-      g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 40);
+      g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 46);
     }
     g.textAlign = 'left';
   }
@@ -833,14 +942,20 @@ export class Game implements GameCtx {
     g.textAlign = 'center';
     g.fillStyle = '#ffb347';
     g.font = 'bold 24px monospace';
-    g.fillText('¡QUÉ CHIVO!', VIEW_W / 2, VIEW_H / 2 - 40);
+    g.fillText('¡QUÉ CHIVO!', VIEW_W / 2, VIEW_H / 2 - 50);
     g.fillStyle = '#e8e0d0';
     g.font = '11px monospace';
-    g.fillText('Cerraste la Grieta del Sol Negro.', VIEW_W / 2, VIEW_H / 2 - 14);
-    g.fillText("El Yermo se echa pa' atrás... por ahora.", VIEW_W / 2, VIEW_H / 2);
-    g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2 + 20);
+    g.fillText('Cerraste la Grieta del Sol Negro.', VIEW_W / 2, VIEW_H / 2 - 26);
+    g.fillText("El Yermo se echa pa' atrás... por ahora.", VIEW_W / 2, VIEW_H / 2 - 14);
+    g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2 + 2);
+    g.fillText('Secretos: ' + this.secretsFound + '/' + this.secretsTotal, VIEW_W / 2, VIEW_H / 2 + 16);
+    if (this.cadejoUnlocked) {
+      g.fillStyle = '#ffb347';
+      g.fillText('¡Desbloqueaste a EL CADEJO BLANCO!', VIEW_W / 2, VIEW_H / 2 + 30);
+      g.fillStyle = '#e8e0d0';
+    }
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
-      g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 48);
+      g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 50);
     }
     g.textAlign = 'left';
   }
@@ -879,16 +994,24 @@ export class Game implements GameCtx {
     }
     g.textAlign = 'left';
   }
+  // -------------------------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------------------------
+  private getSelectableChars(): CharacterId[] {
+    const chs: CharacterId[] = [...CHARACTER_ORDER];
+    if (this.cadejoUnlocked) chs.push('cadejo');
+    return chs;
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function cycleChar(c: CharacterId, dir: number): CharacterId {
-  const i = CHARACTER_ORDER.indexOf(c);
-  const n = (i + dir + CHARACTER_ORDER.length) % CHARACTER_ORDER.length;
-  return CHARACTER_ORDER[n];
+function cycleChar(c: CharacterId, dir: number, list: CharacterId[]): CharacterId {
+  const i = list.indexOf(c);
+  const n = (i + dir + list.length) % list.length;
+  return list[n];
 }
 
 function drawHeart(g: CanvasRenderingContext2D, x: number, y: number, s: number): void {

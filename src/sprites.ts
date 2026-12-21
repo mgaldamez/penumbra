@@ -127,7 +127,135 @@ export interface PlayerSprites {
   h: number;
 }
 
+function drawCadejoDog(g: Ctx, anim: PlayerAnim, frame: number): void {
+  const W = 16;
+  const H = 24;
+  g.clearRect(0, 0, W, H);
+
+  const coat = '#e8e8f0';
+  const shade = '#b0b0cc';
+  const skin = '#d8d8e8';
+  const amber = '#ffb347';
+  const dark = '#14141a';
+
+  if (anim === 'death') {
+    // lying on the ground with X eyes
+    rect(g, 1, 16, 13, 4, coat);
+    rect(g, 1, 19, 13, 1, shade);
+    rect(g, 10, 14, 5, 5, coat);
+    px(g, 11, 16, dark); px(g, 12, 17, dark);
+    px(g, 11, 17, dark); px(g, 12, 16, dark);
+    px(g, 13, 15, coat); px(g, 14, 14, coat);
+    rect(g, 3, 20, 2, 2, coat);
+    rect(g, 10, 20, 2, 2, coat);
+    px(g, 0, 17, shade);
+    return;
+  }
+
+  if (anim === 'crouch') {
+    // lower body, short tucked legs
+    rect(g, 0, 12, 2, 2, coat);
+    px(g, 0, 11, shade);
+    rect(g, 2, 13, 12, 6, coat);
+    rect(g, 2, 18, 12, 1, shade);
+    rect(g, 11, 10, 4, 5, coat);
+    px(g, 10, 8, coat); px(g, 11, 9, coat);
+    px(g, 13, 8, coat); px(g, 14, 9, coat);
+    rect(g, 14, 12, 2, 2, skin);
+    px(g, 13, 12, amber);
+    px(g, 15, 12, dark);
+    px(g, 15, 13, dark);
+    rect(g, 3, 19, 2, 3, coat);
+    rect(g, 6, 19, 2, 3, coat);
+    rect(g, 10, 19, 2, 3, coat);
+    rect(g, 13, 19, 2, 3, coat);
+    rect(g, 3, 21, 2, 1, shade);
+    rect(g, 6, 21, 2, 1, shade);
+    rect(g, 10, 21, 2, 1, shade);
+    rect(g, 13, 21, 2, 1, shade);
+    return;
+  }
+
+  const bodyY = 10;
+  const legTop = 17;
+
+  // tail
+  rect(g, 0, bodyY - 2, 2, 2, coat);
+  px(g, 0, bodyY - 1, shade);
+
+  // body
+  rect(g, 2, bodyY, 12, 7, coat);
+  rect(g, 2, bodyY + 5, 12, 2, shade);
+  rect(g, 3, bodyY, 10, 1, skin);
+
+  // head (facing right) with pointed ears
+  const headY = bodyY - 4;
+  rect(g, 11, headY, 4, 5, coat);
+  px(g, 10, headY - 2, coat); px(g, 11, headY - 1, coat);
+  px(g, 13, headY - 2, coat); px(g, 14, headY - 1, coat);
+  rect(g, 14, headY + 2, 2, 2, skin);
+  px(g, 15, headY + 2, dark);
+  px(g, 13, headY + 2, amber);
+  px(g, 15, headY + 3, dark);
+
+  if (anim === 'hurt') {
+    // white flash
+    rect(g, 3, bodyY + 1, 10, 3, '#ffffff');
+    rect(g, 11, headY, 4, 2, '#ffffff');
+  }
+
+  if (anim === 'jump') {
+    // legs tucked under the body
+    rect(g, 3, legTop, 2, 2, coat);
+    rect(g, 6, legTop, 2, 2, coat);
+    rect(g, 10, legTop, 2, 2, coat);
+    rect(g, 13, legTop, 2, 2, coat);
+    px(g, 3, legTop + 2, shade);
+    px(g, 13, legTop + 2, shade);
+    return;
+  }
+
+  if (anim === 'run') {
+    // alternate leg pairs per frame
+    if (frame === 0) {
+      rect(g, 3, legTop - 1, 2, 6, coat);
+      rect(g, 6, legTop, 2, 5, coat);
+      rect(g, 9, legTop - 1, 2, 4, coat);
+      rect(g, 12, legTop, 2, 5, coat);
+      rect(g, 3, 21, 2, 1, shade);
+      rect(g, 6, 21, 2, 1, shade);
+      rect(g, 9, 19, 2, 1, shade);
+      rect(g, 12, 21, 2, 1, shade);
+    } else {
+      rect(g, 3, legTop, 2, 5, coat);
+      rect(g, 6, legTop - 1, 2, 6, coat);
+      rect(g, 9, legTop, 2, 5, coat);
+      rect(g, 12, legTop - 1, 2, 4, coat);
+      rect(g, 3, 21, 2, 1, shade);
+      rect(g, 6, 21, 2, 1, shade);
+      rect(g, 9, 21, 2, 1, shade);
+      rect(g, 12, 19, 2, 1, shade);
+    }
+    return;
+  }
+
+  // idle: four planted legs
+  rect(g, 3, legTop, 2, 5, coat);
+  rect(g, 6, legTop, 2, 5, coat);
+  rect(g, 10, legTop, 2, 5, coat);
+  rect(g, 13, legTop, 2, 5, coat);
+  rect(g, 3, 21, 2, 1, shade);
+  rect(g, 6, 21, 2, 1, shade);
+  rect(g, 10, 21, 2, 1, shade);
+  rect(g, 13, 21, 2, 1, shade);
+}
+
 function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: number): void {
+  if (ch.id === 'cadejo') {
+    drawCadejoDog(g, anim, frame);
+    return;
+  }
+
   const { coat, trim, skin, hair } = ch;
   const W = 16;
   const H = 24;
@@ -349,9 +477,28 @@ export function buildProjectile(weapon: WeaponType): HTMLCanvasElement {
 // Pickups (cápsulas de arma + potenciadores)
 // ---------------------------------------------------------------------------
 
-export type PickupType = WeaponType | 'speed' | 'shield' | 'life';
+export type PickupType = WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa';
 
 export function buildPickup(type: PickupType): HTMLCanvasElement {
+  if (type === 'goldpupusa') {
+    return make(10, 10, (g) => {
+      rect(g, 0, 0, 10, 10, '#0d0a16');
+      // golden pupusa with darker rim
+      g.fillStyle = '#b8942a';
+      g.beginPath();
+      g.arc(5, 5, 4.5, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#e8c860';
+      g.beginPath();
+      g.arc(5, 5, 3.5, 0, Math.PI * 2);
+      g.fill();
+      // small white star in the center
+      px(g, 5, 3, '#ffffff');
+      px(g, 4, 4, '#ffffff'); px(g, 5, 4, '#ffffff'); px(g, 6, 4, '#ffffff');
+      px(g, 4, 5, '#ffffff'); px(g, 5, 5, '#ffffff'); px(g, 6, 5, '#ffffff');
+      px(g, 5, 6, '#ffffff');
+    });
+  }
   return make(10, 10, (g) => {
     const letter: Record<string, string> = {
       normal: 'N',

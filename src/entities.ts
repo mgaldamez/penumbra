@@ -1081,7 +1081,7 @@ export class Boss implements Body {
 export class Pickup {
   x: number;
   y: number;
-  type: WeaponType | 'speed' | 'shield' | 'life';
+  type: WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa';
   t = 0;
   dead = false;
   w = 10;
@@ -1110,21 +1110,26 @@ export class Pickup {
   apply(ctx: GameCtx): void {
     const p = ctx.player;
     ctx.audio.pickup();
-    if (this.type === 'life') {
-      p.lives = Math.min(5, p.lives + 1);
-      ctx.audio.lifeUp();
-      ctx.addScore(500);
-    } else if (this.type === 'speed') {
-      p.speedT = 10;
-      ctx.addScore(200);
-    } else if (this.type === 'shield') {
-      p.shieldT = 12;
-      ctx.addScore(200);
+    if (this.type === 'goldpupusa') {
+      // score and secret counter are handled by game.ts
+      ctx.addPickup('goldpupusa');
     } else {
-      p.weapon = this.type;
-      ctx.addScore(150);
+      if (this.type === 'life') {
+        p.lives = Math.min(5, p.lives + 1);
+        ctx.audio.lifeUp();
+        ctx.addScore(500);
+      } else if (this.type === 'speed') {
+        p.speedT = 10;
+        ctx.addScore(200);
+      } else if (this.type === 'shield') {
+        p.shieldT = 12;
+        ctx.addScore(200);
+      } else {
+        p.weapon = this.type;
+        ctx.addScore(150);
+      }
+      ctx.addPickup(this.type);
     }
-    ctx.addPickup(this.type);
     for (let i = 0; i < 8; i++) {
       ctx.addParticle(new Particle(this.x + 5, this.y + 5, (Math.random() - 0.5) * 120, -60 - Math.random() * 80, 0.3, '#ffd27a', 1));
     }
