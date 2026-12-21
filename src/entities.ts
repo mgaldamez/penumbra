@@ -60,6 +60,7 @@ export interface GameCtx {
   particles: Particle[];
   enemies: Enemy[];
   pickups: Pickup[];
+  platforms: MovingPlatform[];
   addProjectile(p: Projectile): void;
   addParticle(p: Particle): void;
   addScore(n: number): void;
@@ -95,7 +96,8 @@ export function moveEntity(
 ): void {
   const prevFeet = e.y + e.h;
 
-  if (!opts?.noGravity) e.vy = Math.min(e.vy + GRAVITY * dt, MAX_FALL);
+  const gScale = level.spec.gravity ?? 1;
+  if (!opts?.noGravity) e.vy = Math.min(e.vy + GRAVITY * gScale * dt, MAX_FALL * gScale);
 
   // eje X
   e.x += e.vx * dt;
@@ -130,6 +132,59 @@ export function moveEntity(
       e.y = top - e.h;
       e.vy = 0;
       e.onGround = true;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Plataformas móviles
+// ---------------------------------------------------------------------------
+
+export class MovingPlatform {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  originX: number;
+  originY: number;
+  axis: 'x' | 'y';
+  range: number;
+  speed: number;
+  t = 0;
+  prevX: number;
+  prevY: number;
+
+  constructor(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    axis: 'x' | 'y',
+    range: number,
+    speed: number,
+  ) {
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = h;
+    this.originX = x;
+    this.originY = y;
+    this.axis = axis;
+    this.range = range;
+    this.speed = speed;
+    this.prevX = x;
+    this.prevY = y;
+  }
+
+  update(dt: number): void {
+    this.prevX = this.x;
+    this.prevY = this.y;
+    this.t += dt;
+    const phase = this.t * (this.speed / Math.max(1, this.range));
+    if (this.axis === 'y') {
+      this.y = this.originY + Math.sin(phase) * this.range;
+    } else {
+      this.x = this.originX + Math.sin(phase) * this.range;
     }
   }
 }
@@ -502,9 +557,14 @@ export class Player implements Body {
           1,
         ),
       );
-    } else {
+    } else if (moveX !== 0) {
       this.vx = moveX * speed;
-      if (moveX !== 0) this.facing = moveX > 0 ? 1 : -1;
+      this.facing = moveX > 0 ? 1 : -1;
+    } else if (this.onGround && ctx.level.spec.ice) {
+      // slippery surfaces: slow down gradually instead of stopping dead
+      this.vx *= 0.9;
+    } else {
+      this.vx = 0;
     }
 
     // Jump buffering + coyote time
@@ -582,7 +642,24 @@ export class Player implements Body {
       this.anim = 'hurt';
     }
 
+    const prevFeet = this.y + this.h;
     moveEntity(this, dt, ctx.level, { dropThrough });
+
+    this.resolveMovingPlatforms(prevFeet, dropThrough, ctx);
+
+    // conveyor belts: push the player while standing on the ground row
+    if (this.onGround) {
+      const groundTop = ctx.level.spec.groundRow * TILE;
+      if (Math.abs(this.y + this.h - groundTop) <= TILE) {
+        const cxTile = this.cx / TILE;
+        for (const c of ctx.level.spec.conveyors ?? []) {
+          if (cxTile >= c.x && cxTile < c.x + c.w) {
+            this.x += c.dir * 45 * dt;
+            break;
+          }
+        }
+      }
+    }
 
     // límite del nivel
     if (this.x < 0) this.x = 0;
@@ -591,6 +668,39 @@ export class Player implements Body {
     // caer a un pozo
     if (this.y > ctx.level.height * TILE + 40) {
       this.hit(9999, ctx);
+    }
+  }
+
+  private resolveMovingPlatforms(prevFeet: number, dropThrough: boolean, ctx: GameCtx): void {
+    if (dropThrough) return;
+    const platforms = ctx.platforms;
+    if (!platforms || platforms.length === 0) return;
+    const feet = this.y + this.h;
+    if (this.vy < 0) return;
+
+    // ride a platform we were standing on at the start of this tick
+    for (const p of platforms) {
+      const overlapX = this.x + this.w > p.x && this.x < p.x + p.w;
+      if (!overlapX) continue;
+      if (Math.abs(prevFeet - p.prevY) <= 2) {
+        this.x += p.x - p.prevX;
+        this.y = p.y - this.h;
+        this.vy = 0;
+        this.onGround = true;
+        return;
+      }
+    }
+
+    // one-way landing from above
+    for (const p of platforms) {
+      const overlapX = this.x + this.w > p.x && this.x < p.x + p.w;
+      if (!overlapX) continue;
+      if (prevFeet <= p.y + 0.5 && feet >= p.y) {
+        this.y = p.y - this.h;
+        this.vy = 0;
+        this.onGround = true;
+        return;
+      }
     }
   }
 
@@ -718,6 +828,8 @@ const ENEMY_STATS: Record<EnemyKind, EnemyStats> = {
   brute: { hp: 70, w: 16, h: 20, contact: 20, score: 300, speed: 30 },
   turret: { hp: 40, w: 12, h: 10, contact: 12, score: 250, speed: 0 },
   crawler: { hp: 12, w: 12, h: 7, contact: 10, score: 110, speed: 130 },
+  vehicle: { hp: 40, w: 16, h: 10, contact: 16, score: 200, speed: 150 },
+  mutant: { hp: 30, w: 12, h: 14, contact: 14, score: 180, speed: 120, jump: 320 },
 };
 
 export class Enemy implements Body {
@@ -814,6 +926,26 @@ export class Enemy implements Body {
         this.facing = dirToPlayer;
         this.vx = dirToPlayer * this.stats.speed;
         this.move(dt, ctx, { noPlatform: true });
+        break;
+      case 'vehicle': {
+        this.facing = dirToPlayer;
+        this.vx = this.facing * this.stats.speed;
+        // turn away if there is a wall right ahead
+        const probeX = this.facing === 1 ? this.x + this.w + 1 : this.x - 6;
+        if (ctx.level.hitsSolid({ x: probeX, y: this.y, w: 5, h: this.h })) {
+          this.facing = this.facing === 1 ? -1 : 1;
+          this.vx = this.facing * this.stats.speed;
+        }
+        this.move(dt, ctx);
+        break;
+      }
+      case 'mutant':
+        this.facing = dirToPlayer;
+        this.vx = dirToPlayer * this.stats.speed;
+        if (this.onGround && this.t % 1.2 < 0.05) {
+          this.vy = -(this.stats.jump ?? 320);
+        }
+        this.move(dt, ctx);
         break;
       case 'jumper':
         this.facing = dirToPlayer;
@@ -943,6 +1075,7 @@ export class Boss implements Body {
   phase = 1;
   fireT = 2;
   active = false;
+  finalBoss = false;
   theme: TileTheme;
   name: string;
   deathT = 0;
@@ -1014,11 +1147,27 @@ export class Boss implements Body {
     this.vx = dirToPlayer * (28 + this.phase * 8);
     this.fireT -= dt;
 
+    // final boss: occasional leap during phase 2
+    if (this.finalBoss && this.phase === 2 && this.onGround && this.t % 3 < 0.1) {
+      this.vy = -300;
+    }
+
     moveEntity(this, dt, ctx.level);
 
     // patrón de ataque por fase
     if (this.fireT <= 0) {
-      if (this.phase === 1) {
+      if (this.finalBoss) {
+        if (this.phase === 1) {
+          this.fireT = 1.6;
+          this.fireFan(ctx, 3, 200);
+        } else if (this.phase === 2) {
+          this.fireT = 1.2;
+          this.fireFan(ctx, 6, 230);
+        } else {
+          this.fireT = 0.6;
+          this.fireFan(ctx, 9, 260);
+        }
+      } else if (this.phase === 1) {
         this.fireT = 1.4;
         this.fireFan(ctx, 3, 200);
       } else if (this.phase === 2) {

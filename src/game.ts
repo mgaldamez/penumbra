@@ -1,7 +1,7 @@
 // Game — orquestador principal de PENUMBRA.
 import { AudioManager } from './audio';
-import { CHARACTER_ORDER, CHARACTERS, CharacterId, TILE, VIEW_H, VIEW_W, WEAPONS, WeaponType } from './config';
-import { Boss, Enemy, GameCtx, Particle, Pickup, Player, Projectile } from './entities';
+import { CHARACTER_ORDER, CHARACTERS, CharacterId, TILE, VIEW_H, VIEW_W, WEAPONS, WeaponType, rectsOverlap } from './config';
+import { Boss, Enemy, GameCtx, MovingPlatform, Particle, Pickup, Player, Projectile } from './entities';
 import { InputManager } from './input';
 import { LEVELS, Level, LevelSpec } from './level';
 import { buildBackground, buildPlayerSprites, buildTileSet, TileTheme } from './sprites';
@@ -89,6 +89,8 @@ export class Game implements GameCtx {
   particles: Particle[] = [];
   enemies: Enemy[] = [];
   pickups: Pickup[] = [];
+  platforms: MovingPlatform[] = [];
+  spikes: { x: number; y: number; w: number; h: number }[] = [];
   boss: Boss | null = null;
   cameraX = 0;
 
@@ -219,6 +221,15 @@ export class Game implements GameCtx {
     this.projectiles = [];
     this.enemies = [];
     this.pickups = [];
+    this.platforms = (spec.movingPlatforms ?? []).map(
+      (mp) => new MovingPlatform(mp.x * TILE, mp.y * TILE, mp.w * TILE, 8, mp.axis, mp.range, mp.speed),
+    );
+    this.spikes = (spec.spikes ?? []).map((s) => ({
+      x: s.x * TILE,
+      y: s.y * TILE + TILE / 2,
+      w: TILE,
+      h: TILE / 2,
+    }));
     this.particles = [];
     this.boss = null;
     this.bossSpawned = false;
@@ -406,7 +417,18 @@ export class Game implements GameCtx {
       this.respawn();
     }
 
+    for (const p of this.platforms) p.update(dt);
     this.player.update(dt, this);
+
+    // pinchos: daño al solaparse con el AABB del jugador
+    if (!this.player.dead) {
+      const pr = this.player.rect;
+      for (const s of this.spikes) {
+        if (rectsOverlap(pr, { x: s.x + 1, y: s.y + 1, w: s.w - 2, h: s.h - 1 })) {
+          this.player.hit(15, this);
+        }
+      }
+    }
 
     // actualizar entidades
     for (const e of this.enemies) e.update(dt, this);
@@ -455,9 +477,10 @@ export class Game implements GameCtx {
   private spawnBoss(): void {
     this.bossSpawned = true;
     const spec = this.level.spec;
-    const name = spec.id === 1 ? 'EL CADEJO' : 'LA SIGUANABA';
-    const hp = 260 + spec.id * 80;
+    const name = spec.bossName;
+    const hp = spec.id === 10 ? 1000 : 260 + spec.id * 80;
     this.boss = new Boss(spec.bossX * TILE, spec.groundRow * TILE - 36, spec.theme, name, hp);
+    this.boss.finalBoss = spec.id === 10;
     this.toastText = '¡JEFE! ' + name;
     this.toastT = 2.5;
     this.audio.bossRoar();
@@ -577,6 +600,38 @@ export class Game implements GameCtx {
         const spr = tiles[c];
         if (spr) g.drawImage(spr, tx * TILE - this.cameraX, ty * TILE);
       }
+    }
+
+    // plataformas móviles
+    for (const p of this.platforms) {
+      const px = Math.round(p.x - this.cameraX);
+      const py = Math.round(p.y);
+      g.fillStyle = '#2c3340';
+      g.fillRect(px, py, p.w, p.h);
+      g.fillStyle = '#4a5568';
+      g.fillRect(px, py, p.w, Math.max(2, p.h - 3));
+      g.fillStyle = '#8a93a6';
+      g.fillRect(px, py, p.w, 2);
+    }
+
+    // pinchos
+    for (const s of this.spikes) {
+      const sx = Math.round(s.x - this.cameraX);
+      const sy = Math.round(s.y);
+      g.fillStyle = '#d0283a';
+      const half = s.w / 2;
+      g.beginPath();
+      g.moveTo(sx, sy + s.h);
+      g.lineTo(sx + half / 2, sy);
+      g.lineTo(sx + half, sy + s.h);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.moveTo(sx + half, sy + s.h);
+      g.lineTo(sx + half + half / 2, sy);
+      g.lineTo(sx + s.w, sy + s.h);
+      g.closePath();
+      g.fill();
     }
 
     // pickups

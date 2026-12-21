@@ -1,0 +1,15 @@
+Guardá acá las imágenes de fondo generadas por Antigravity/Gemini.
+
+Nombres esperados (uno por nivel, formato PNG, 16:9 como 1280x720):
+  nivel-1.png   El Panteón de la Mara
+  nivel-2.png   La Colonia en Ruinas
+  nivel-3.png   Las Cavernas del Yermo
+  nivel-4.png   La Base de la Mara
+  nivel-5.png   El Desierto de Ceniza
+  nivel-6.png   La Sierra Nevada
+  nivel-7.png   La Fábrica del Yermo
+  nivel-8.png   El Laboratorio del Sol Negro
+  nivel-9.png   La Nave de la Siguanaba
+  nivel-10.png  La Fortaleza del Sol Negro
+
+Si no existe la imagen, el juego usa el fondo procedural (como ahora).

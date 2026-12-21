@@ -194,7 +194,9 @@ export type EnemyKind =
   | 'bat'
   | 'brute'
   | 'turret'
-  | 'crawler';
+  | 'crawler'
+  | 'vehicle'
+  | 'mutant';
 
 export const ENEMY_INFO: Record<EnemyKind, { name: string; desc: string }> = {
   runner:   { name: 'El Bicho',        desc: 'Vecino corrompido. Camina y pega.' },
@@ -205,6 +207,8 @@ export const ENEMY_INFO: Record<EnemyKind, { name: string; desc: string }> = {
   brute:    { name: 'El Mero Mero',    desc: 'Matón, lento y durísimo.' },
   turret:   { name: 'La Torreta',      desc: 'Cristal que escupe ráfagas.' },
   crawler:  { name: 'La Salamanquesa', desc: 'Se arrastra rápido y bajo.' },
+  vehicle:  { name: 'El Camión',       desc: 'Vehículo blindado. Embiste rápido.' },
+  mutant:   { name: 'El Mutante',      desc: 'Criatura de laboratorio. Salta y persigue.' },
 };
 
 // ---- Paleta (oscuridad + brasa + corrupción) ----

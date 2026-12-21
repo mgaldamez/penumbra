@@ -26,7 +26,17 @@ function rect(g: Ctx, x: number, y: number, w: number, h: number, c: string): vo
 // Tiles
 // ---------------------------------------------------------------------------
 
-export type TileTheme = 'cemetery' | 'city';
+export type TileTheme =
+  | 'cemetery'
+  | 'city'
+  | 'caverns'
+  | 'military'
+  | 'desert'
+  | 'snow'
+  | 'factory'
+  | 'lab'
+  | 'spaceship'
+  | 'fortress';
 
 export const TILE_KEYS = {
   empty: '.',
@@ -40,18 +50,126 @@ export const TILE_KEYS = {
 
 function drawGroundTop(g: Ctx, theme: TileTheme): void {
   if (theme === 'cemetery') {
-    rect(g, 0, 0, TILE, 3, PAL.grass); // césped
+    rect(g, 0, 0, TILE, 3, PAL.grass); // grass
     rect(g, 0, 3, TILE, 2, PAL.grassDark);
-    rect(g, 0, 5, TILE, TILE - 5, '#2a2018'); // tierra oscura
-    // motas
+    rect(g, 0, 5, TILE, TILE - 5, '#2a2018'); // dark soil
+    // specks
     px(g, 3, 8, '#3a2c20'); px(g, 10, 11, '#3a2c20'); px(g, 6, 13, '#1e1610');
-  } else {
-    rect(g, 0, 0, TILE, 3, '#4a4a55'); // concreto
+    return;
+  }
+  if (theme === 'city') {
+    rect(g, 0, 0, TILE, 3, '#4a4a55'); // concrete
     rect(g, 0, 3, TILE, 2, '#3a3a45');
     rect(g, 0, 5, TILE, TILE - 5, '#23232c');
     px(g, 2, 9, '#2e2e38'); px(g, 11, 12, '#2e2e38'); px(g, 7, 6, '#55555f');
+    return;
+  }
+  switch (theme) {
+    case 'caverns': {
+      // dark rock ledge with hanging stalactites
+      rect(g, 0, 0, TILE, 3, '#5e5048');
+      rect(g, 0, 3, TILE, 2, '#4a3f38');
+      rect(g, 0, 5, TILE, TILE - 5, '#241d1a');
+      rect(g, 0, 5, 3, 4, '#4a3f38'); // stalactite
+      rect(g, 7, 5, 2, 6, '#4a3f38');
+      rect(g, 12, 5, 2, 3, '#4a3f38');
+      px(g, 3, 10, '#3a322e'); px(g, 9, 12, '#3a322e'); px(g, 13, 13, '#1a1412');
+      break;
+    }
+    case 'military': {
+      // green military metal panels with rivets
+      rect(g, 0, 0, TILE, 3, '#647550');
+      rect(g, 0, 3, TILE, 2, '#4a5a3a');
+      rect(g, 0, 5, TILE, TILE - 5, '#2e3a24');
+      rect(g, 5, 6, 1, 9, '#3a4a2e'); // panel seam
+      rect(g, 11, 6, 1, 9, '#3a4a2e');
+      px(g, 2, 7, '#8a9a6a'); px(g, 8, 7, '#8a9a6a'); px(g, 14, 7, '#8a9a6a'); // rivets
+      px(g, 2, 13, '#8a9a6a'); px(g, 8, 13, '#8a9a6a'); px(g, 14, 13, '#8a9a6a');
+      break;
+    }
+    case 'desert': {
+      // warm sand with dune highlights
+      rect(g, 0, 0, TILE, 3, '#e0b868');
+      rect(g, 0, 3, TILE, 2, '#c89848');
+      rect(g, 0, 5, TILE, TILE - 5, '#9a7438');
+      px(g, 2, 5, '#c89848'); px(g, 4, 6, '#c89848'); px(g, 3, 7, '#b08040');
+      px(g, 10, 5, '#c89848'); px(g, 12, 6, '#b08040');
+      px(g, 5, 11, '#c89848'); px(g, 9, 13, '#8a6a30');
+      break;
+    }
+    case 'snow': {
+      // white snow cap over blue-tinted ice
+      rect(g, 0, 0, TILE, 3, '#f0f8ff');
+      rect(g, 0, 3, TILE, 2, '#d8e6f4');
+      rect(g, 0, 5, TILE, TILE - 5, '#a8c0d8');
+      px(g, 2, 6, '#c0d4e8'); px(g, 6, 7, '#c0d4e8'); px(g, 11, 6, '#c0d4e8');
+      rect(g, 9, 9, 2, 4, '#e0f0ff'); // ice glint
+      px(g, 3, 11, '#8aa8c8'); px(g, 12, 13, '#8aa8c8');
+      break;
+    }
+    case 'factory': {
+      // grey metal grid with rivets
+      rect(g, 0, 0, TILE, 3, '#7a7a88');
+      rect(g, 0, 3, TILE, 2, '#5a5a66');
+      rect(g, 0, 5, TILE, TILE - 5, '#33333c');
+      rect(g, 0, 5, TILE, 1, '#44444f');
+      rect(g, 4, 5, 1, TILE - 5, '#44444f');
+      rect(g, 11, 5, 1, TILE - 5, '#44444f');
+      px(g, 2, 7, '#8a8a98'); px(g, 8, 7, '#8a8a98'); px(g, 14, 7, '#8a8a98');
+      px(g, 8, 13, '#8a8a98');
+      break;
+    }
+    case 'lab': {
+      // clean white/grey tiles with a bright shine
+      rect(g, 0, 0, TILE, 3, '#f4f4fa');
+      rect(g, 0, 3, TILE, 2, '#d8d8e0');
+      rect(g, 0, 5, TILE, TILE - 5, '#b8b8c4');
+      rect(g, 8, 5, 1, TILE - 5, '#a8a8b8'); // tile seam
+      px(g, 2, 6, '#ffffff'); px(g, 3, 6, '#ffffff'); // shine
+      px(g, 12, 10, '#ffffff'); px(g, 13, 10, '#ffffff');
+      px(g, 5, 13, '#a8a8b8');
+      break;
+    }
+    case 'spaceship': {
+      // dark blue metal hull with glowing lights
+      rect(g, 0, 0, TILE, 3, '#3e4e6a');
+      rect(g, 0, 3, TILE, 2, '#2a3448');
+      rect(g, 0, 5, TILE, TILE - 5, '#161c28');
+      rect(g, 5, 6, 1, 9, '#2a3448');
+      rect(g, 10, 6, 1, 9, '#2a3448');
+      px(g, 2, 7, '#7af0ff'); px(g, 13, 7, '#7af0ff'); // lights
+      px(g, 7, 12, '#7af0ff'); px(g, 8, 12, '#4a9ab8');
+      px(g, 3, 10, '#232d3e');
+      break;
+    }
+    case 'fortress': {
+      // dark red/black stone with cracks
+      rect(g, 0, 0, TILE, 3, '#5a242e');
+      rect(g, 0, 3, TILE, 2, '#401820');
+      rect(g, 0, 5, TILE, TILE - 5, '#1e0a10');
+      px(g, 5, 5, '#2a1018'); px(g, 6, 6, '#2a1018'); px(g, 6, 7, '#2a1018'); // crack
+      px(g, 11, 5, '#2a1018'); px(g, 12, 6, '#2a1018'); px(g, 12, 7, '#2a1018');
+      px(g, 12, 8, '#2a1018'); px(g, 11, 9, '#2a1018'); px(g, 10, 10, '#2a1018');
+      px(g, 3, 12, '#401820'); px(g, 8, 13, '#401820');
+      break;
+    }
+    default:
+      break;
   }
 }
+
+const PLATFORM_COLORS: Record<TileTheme, { base: string; top: string; bottom: string; detail: string }> = {
+  cemetery: { base: PAL.wood, top: '#7a5840', bottom: '#3a2a1c', detail: '#5a4030' },
+  city: { base: '#4a4a55', top: '#5c5c68', bottom: '#2a2a33', detail: '#55555f' },
+  caverns: { base: '#4a3f38', top: '#5e5048', bottom: '#2a221e', detail: '#3a2f2a' },
+  military: { base: '#4a5a3a', top: '#647550', bottom: '#2e3a24', detail: '#8a9a6a' },
+  desert: { base: '#c89848', top: '#e0b868', bottom: '#8a6a30', detail: '#b08040' },
+  snow: { base: '#d8e6f4', top: '#f0f8ff', bottom: '#a8c0d8', detail: '#c0d4e8' },
+  factory: { base: '#5a5a66', top: '#7a7a88', bottom: '#33333c', detail: '#8a8a98' },
+  lab: { base: '#d8d8e0', top: '#f4f4fa', bottom: '#a8a8b8', detail: '#ffffff' },
+  spaceship: { base: '#2a3448', top: '#3e4e6a', bottom: '#161c28', detail: '#7af0ff' },
+  fortress: { base: '#401820', top: '#5a242e', bottom: '#1e0a10', detail: '#2a1018' },
+};
 
 function buildTile(theme: TileTheme, key: string): HTMLCanvasElement {
   return make(TILE, TILE, (g) => {
@@ -65,14 +183,16 @@ function buildTile(theme: TileTheme, key: string): HTMLCanvasElement {
         rect(g, 0, TILE - 1, TILE, 1, '#262030');
         px(g, 2, 5, '#4a4458'); px(g, 9, 9, '#262030'); px(g, 12, 4, '#332c40');
         break;
-      case TILE_KEYS.platform:
-        // plataforma flotante de un solo sentido
-        rect(g, 0, 3, TILE, 5, theme === 'cemetery' ? PAL.wood : '#4a4a55');
-        rect(g, 0, 3, TILE, 1, theme === 'cemetery' ? '#7a5840' : '#5c5c68');
-        rect(g, 0, 7, TILE, 1, theme === 'cemetery' ? '#3a2a1c' : '#2a2a33');
-        px(g, 4, 5, theme === 'cemetery' ? '#5a4030' : '#55555f');
-        px(g, 11, 5, theme === 'cemetery' ? '#5a4030' : '#55555f');
+      case TILE_KEYS.platform: {
+        // floating one-way platform, themed per level
+        const c = PLATFORM_COLORS[theme];
+        rect(g, 0, 3, TILE, 5, c.base);
+        rect(g, 0, 3, TILE, 1, c.top);
+        rect(g, 0, 7, TILE, 1, c.bottom);
+        px(g, 4, 5, c.detail);
+        px(g, 11, 5, c.detail);
         break;
+      }
       case TILE_KEYS.crystal:
         // cristal de corrupción (obstáculo puntiagudo)
         rect(g, 0, 0, TILE, TILE, 'rgba(0,0,0,0)');
@@ -542,39 +662,224 @@ export function buildBackground(theme: TileTheme, w: number, h: number): HTMLCan
   c.width = w;
   c.height = h;
   const g = c.getContext('2d')!;
-  // gradiente de cielo
+  // sky gradient
   const sky = g.createLinearGradient(0, 0, 0, h);
-  if (theme === 'cemetery') {
-    sky.addColorStop(0, '#0a0714');
-    sky.addColorStop(0.6, '#151022');
-    sky.addColorStop(1, '#1c1530');
-  } else {
-    sky.addColorStop(0, '#0d0a16');
-    sky.addColorStop(0.6, '#1a1430');
-    sky.addColorStop(1, '#241834');
+  let sil = '#14101e';
+  let hasMoon = true;
+  let moonColor = 'rgba(224,220,240,0.9)';
+  let moonCut: string | null = 'rgba(10,7,20,0.5)';
+  switch (theme) {
+    case 'cemetery':
+      sky.addColorStop(0, '#0a0714');
+      sky.addColorStop(0.6, '#151022');
+      sky.addColorStop(1, '#1c1530');
+      sil = '#0e0a18';
+      break;
+    case 'city':
+      sky.addColorStop(0, '#0d0a16');
+      sky.addColorStop(0.6, '#1a1430');
+      sky.addColorStop(1, '#241834');
+      sil = '#14101e';
+      break;
+    case 'caverns':
+      // dark cave interior, browns
+      sky.addColorStop(0, '#140e0a');
+      sky.addColorStop(0.6, '#241812');
+      sky.addColorStop(1, '#3a281c');
+      hasMoon = false;
+      sil = '#1a120e';
+      break;
+    case 'military':
+      // base interior, green/grey
+      sky.addColorStop(0, '#1a2418');
+      sky.addColorStop(0.6, '#2a3428');
+      sky.addColorStop(1, '#3a4434');
+      hasMoon = false;
+      sil = '#141c12';
+      break;
+    case 'desert':
+      // orange sunset sky
+      sky.addColorStop(0, '#5a2410');
+      sky.addColorStop(0.55, '#c05a20');
+      sky.addColorStop(1, '#e8a048');
+      moonColor = 'rgba(255,210,122,0.95)';
+      moonCut = null; // full sun disc
+      sil = '#5a3018';
+      break;
+    case 'snow':
+      // pale blue/white winter sky
+      sky.addColorStop(0, '#8ab0d8');
+      sky.addColorStop(0.6, '#d0e4f4');
+      sky.addColorStop(1, '#f0f8ff');
+      moonColor = 'rgba(255,255,255,0.85)';
+      moonCut = 'rgba(180,205,230,0.5)';
+      sil = '#4a6a88';
+      break;
+    case 'factory':
+      // smoky grey industrial sky
+      sky.addColorStop(0, '#1c1c20');
+      sky.addColorStop(0.6, '#3a3a40');
+      sky.addColorStop(1, '#55555c');
+      hasMoon = false;
+      sil = '#26262c';
+      break;
+    case 'lab':
+      // bright toxic green interior
+      sky.addColorStop(0, '#06281e');
+      sky.addColorStop(0.6, '#0a5a3a');
+      sky.addColorStop(1, '#2a9a5a');
+      hasMoon = false;
+      sil = '#0e3a28';
+      break;
+    case 'spaceship':
+      // black starfield, no moon
+      sky.addColorStop(0, '#000006');
+      sky.addColorStop(0.6, '#05050e');
+      sky.addColorStop(1, '#0a0a18');
+      hasMoon = false;
+      sil = '#ffffff';
+      break;
+    case 'fortress':
+      // dark red/black sky
+      sky.addColorStop(0, '#1a0608');
+      sky.addColorStop(0.6, '#3a0c12');
+      sky.addColorStop(1, '#5a141c');
+      moonColor = 'rgba(220,80,80,0.8)';
+      moonCut = 'rgba(40,8,12,0.6)';
+      sil = '#120408';
+      break;
   }
   g.fillStyle = sky;
   g.fillRect(0, 0, w, h);
-  // luna
-  g.fillStyle = 'rgba(224,220,240,0.9)';
-  g.beginPath();
-  g.arc(w * 0.8, h * 0.28, 16, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = 'rgba(10,7,20,0.5)';
-  g.beginPath();
-  g.arc(w * 0.8 + 6, h * 0.28 - 2, 13, 0, Math.PI * 2);
-  g.fill();
-  // siluetas de árboles/edificios
-  const sil = theme === 'cemetery' ? '#0e0a18' : '#14101e';
-  g.fillStyle = sil;
+  // optional moon/sun
+  if (hasMoon) {
+    g.fillStyle = moonColor;
+    g.beginPath();
+    g.arc(w * 0.8, h * 0.28, 16, 0, Math.PI * 2);
+    g.fill();
+    if (moonCut) {
+      g.fillStyle = moonCut;
+      g.beginPath();
+      g.arc(w * 0.8 + 6, h * 0.28 - 2, 13, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  // silhouettes loop
   let x = 0;
   while (x < w) {
-    const th = 40 + ((x * 7) % 50);
-    if (theme === 'cemetery') {
-      g.fillRect(x, h - th, 10, th);
-      g.fillRect(x - 3, h - th - 8, 16, 8);
-    } else {
+    if (theme === 'cemetery' || theme === 'city') {
+      g.fillStyle = sil;
+      const th = 40 + ((x * 7) % 50);
+      if (theme === 'cemetery') {
+        g.fillRect(x, h - th, 10, th);
+        g.fillRect(x - 3, h - th - 8, 16, 8);
+      } else {
+        g.fillRect(x, h - th, 18, th);
+      }
+      x += 34;
+      continue;
+    }
+    if (theme === 'caverns') {
+      // stalactites from the ceiling and stalagmites from the floor
+      g.fillStyle = sil;
+      const st = 18 + ((x * 3) % 30);
+      g.fillRect(x, 0, 7, st);
+      g.fillRect(x + 2, st, 3, 8);
+      const sg = 22 + ((x * 5) % 34);
+      g.fillRect(x + 12, h - sg, 9, sg);
+      g.fillRect(x + 14, h - sg - 8, 5, 8);
+      x += 38;
+      continue;
+    }
+    if (theme === 'military') {
+      // guard towers and fences inside the base
+      g.fillStyle = sil;
+      const th = 50 + ((x * 7) % 40);
+      g.fillRect(x, h - th, 16, th);
+      g.fillRect(x + 3, h - th - 10, 10, 10);
+      g.fillRect(x + 16, h - 22, 18, 3); // fence rails
+      g.fillRect(x + 16, h - 12, 18, 2);
+      x += 40;
+      continue;
+    }
+    if (theme === 'desert') {
+      // rolling dunes
+      g.fillStyle = sil;
+      const r = 55 + ((x * 7) % 40);
+      g.beginPath();
+      g.arc(x + 30, h, r, Math.PI, Math.PI * 2);
+      g.fill();
+      x += 60;
+      continue;
+    }
+    if (theme === 'snow') {
+      // snowy mountain range with white caps
+      const mh = 70 + ((x * 7) % 60);
+      g.fillStyle = sil;
+      g.beginPath();
+      g.moveTo(x, h);
+      g.lineTo(x + 32, h - mh);
+      g.lineTo(x + 64, h);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#e8f4ff';
+      g.beginPath();
+      g.moveTo(x + 32, h - mh);
+      g.lineTo(x + 22, h - mh + 22);
+      g.lineTo(x + 42, h - mh + 22);
+      g.closePath();
+      g.fill();
+      x += 56;
+      continue;
+    }
+    if (theme === 'factory') {
+      // chimneys with drifting smoke
+      g.fillStyle = sil;
+      const ch = 60 + ((x * 7) % 50);
+      g.fillRect(x, h - ch, 16, ch);
+      g.fillRect(x + 2, h - ch + 6, 12, 4);
+      g.fillStyle = 'rgba(110,110,120,0.35)';
+      g.beginPath();
+      g.arc(x + 8, h - ch - 10, 10, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.arc(x + 16, h - ch - 24, 13, 0, Math.PI * 2);
+      g.fill();
+      x += 46;
+      continue;
+    }
+    if (theme === 'lab') {
+      // glowing specimen tanks and flasks
+      g.fillStyle = sil;
+      const th = 55 + ((x * 7) % 35);
       g.fillRect(x, h - th, 18, th);
+      g.beginPath();
+      g.arc(x + 9, h - th, 9, Math.PI, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(122,255,154,0.35)';
+      g.fillRect(x + 4, h - th + 6, 3, th - 14);
+      x += 44;
+      continue;
+    }
+    if (theme === 'spaceship') {
+      // stars as white dots
+      g.fillStyle = sil;
+      const sy = (x * 13) % h;
+      g.fillRect(x % w, sy, 1, 1);
+      g.fillRect((x + 17) % w, (sy + 53) % h, 2, 2);
+      x += 23;
+      continue;
+    }
+    if (theme === 'fortress') {
+      // dark towers with battlements
+      g.fillStyle = sil;
+      const th = 65 + ((x * 7) % 45);
+      g.fillRect(x, h - th, 24, th);
+      for (let i = 0; i < 4; i++) {
+        g.fillRect(x + i * 7, h - th - 8, 4, 8);
+      }
+      x += 42;
+      continue;
     }
     x += 34;
   }
@@ -682,6 +987,45 @@ export function buildEnemySprite(kind: EnemyKind, frame: number): HTMLCanvasElem
         px(g, 7, 3, PAL.corruption2);
       });
     }
+    case 'vehicle': {
+      // camión blindado / buggy (16x10)
+      return make(16, 10, (g) => {
+        rect(g, 1, 3, 14, 5, '#4a5a3a'); // chasis
+        rect(g, 1, 3, 14, 1, '#647550');
+        rect(g, 6, 0, 7, 4, '#3a4a2e'); // cabina
+        rect(g, 7, 1, 3, 2, '#a8d06a'); // parabrisas
+        px(g, 12, 2, '#2a2a38'); // cañón
+        rect(g, 13, 1, 3, 2, '#3a3a4a');
+        // ruedas
+        rect(g, 2, 7, 4, 3, '#1c1c24');
+        rect(g, 10, 7, 4, 3, '#1c1c24');
+        const hub = frame === 0 ? 3 : 4;
+        px(g, hub, 8, '#8a8a98'); px(g, hub + 9, 8, '#8a8a98');
+        px(g, 0, 5, '#ff7a2a'); // luces
+        px(g, 1, 4, '#ffb347');
+      });
+    }
+    case 'mutant': {
+      // humanoide verde baboso (12x14)
+      return make(12, 14, (g) => {
+        rect(g, 3, 0, 6, 4, '#5a8a4a'); // cabeza
+        rect(g, 4, 1, 4, 1, '#7ab06a');
+        px(g, 4, 2, '#ffd27a'); px(g, 7, 2, '#ffd27a'); // ojos
+        px(g, 5, 3, '#2a3a1e'); px(g, 6, 3, '#2a3a1e');
+        rect(g, 2, 4, 8, 5, '#4a7a3a'); // torso
+        rect(g, 3, 5, 6, 2, '#7aff9a'); // baba
+        rect(g, 0, 4, 2, 4, '#3a6a2a'); // brazos
+        rect(g, 10, 4, 2, 4, '#3a6a2a');
+        if (frame === 0) {
+          rect(g, 2, 9, 3, 5, '#355a26');
+          rect(g, 7, 9, 3, 5, '#355a26');
+        } else {
+          rect(g, 1, 9, 3, 4, '#355a26');
+          rect(g, 8, 9, 3, 4, '#355a26');
+        }
+        px(g, 4, 11, '#7aff9a'); // goteo
+      });
+    }
     default: {
       // crawler: cráneo-araña (14x8)
       return make(14, 8, (g) => {
@@ -699,11 +1043,22 @@ export function buildEnemySprite(kind: EnemyKind, frame: number): HTMLCanvasElem
   }
 }
 
-// sprite del jefe (variante gigante por tema)
+// boss sprite (giant variant per theme)
 export function buildBossSprite(theme: TileTheme, frame: number): HTMLCanvasElement {
   return make(32, 40, (g) => {
-    const skin = theme === 'cemetery' ? '#5a4a40' : '#3a3a4a';
-    const glow = theme === 'cemetery' ? PAL.ember : PAL.corruption;
+    const BOSS_COLORS: Record<TileTheme, { skin: string; glow: string }> = {
+      cemetery: { skin: '#5a4a40', glow: PAL.ember },
+      city: { skin: '#3a3a4a', glow: PAL.corruption },
+      caverns: { skin: '#4a3a30', glow: '#c87a4a' },
+      military: { skin: '#3a4a34', glow: '#a8d06a' },
+      desert: { skin: '#a8844a', glow: '#ffd27a' },
+      snow: { skin: '#8aa8c8', glow: '#7af0ff' },
+      factory: { skin: '#4a4a52', glow: '#ffb347' },
+      lab: { skin: '#5a7a6a', glow: '#7aff9a' },
+      spaceship: { skin: '#2a3a5a', glow: '#7af0ff' },
+      fortress: { skin: '#4a1a22', glow: '#ff5a4a' },
+    };
+    const { skin, glow } = BOSS_COLORS[theme];
     rect(g, 8, 2, 16, 10, skin); // cabeza
     px(g, 12, 6, glow); px(g, 20, 6, glow);
     rect(g, 12, 9, 8, 2, '#1a1a22'); // boca

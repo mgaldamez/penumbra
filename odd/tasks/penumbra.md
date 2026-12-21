@@ -18,6 +18,7 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - S12 — (usuario) "También ponele una ayuda para ver los comandos y teclas." → pantalla/overlay de ayuda con todos los comandos y teclas, accesible en cualquier momento (tecla F1/H), que vuelva al estado anterior al cerrar.
 - S13 — (usuario) "Al inicio del juego puedes introducir como la historia del cadejo y los personajes así todo mundo sabe quienes son, además ayúdame a entender quienes son los enemigos, no lo entiendo." → pantalla de historia intro (leyenda del Cadejo, misión, cazadores) + bestiario de los 8 enemigos con nombre y descripción, y nombre del enemigo al matarlo.
 - S14 — (usuario) "Podes poner algunos secretos y algo oculto, revisa los criterios a ver que cumplimos." → Código Konami (↑↑↓↓←→←→BA → 30 vidas), personaje oculto EL CADEJO BLANCO (desbloqueable al ganar, persistido), Pupusas de Oro ocultas en los niveles (contador de secretos).
+- S15 — (usuario) "si dale, con subagentes" → completar niveles 3-10 (8 niveles) con ambientación y mecánica nueva cada uno, jefes con patrones distintos, y jefe final de 3 fases (EL CADEJO NEGRO).
 
 ## Tasks
 
@@ -39,6 +40,9 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - T16 (S12) Ayuda de comandos/teclas accesible en todo momento (F1/H). Route: parent (post-subagentes).
 - T17 (S13) Historia intro + bestiario de enemigos + nombre al matar. Route: subagent (writer).
 - T18 (S14) Secretos: Konami (30 vidas), CADEJO BLANCO oculto, Pupusas de Oro. Route: subagent (writer).
+- T20 (S15) 8 temas de tiles + fondos (cavernas, base militar, desierto, nieve, fábrica, laboratorio, nave, fortaleza). Route: subagent (writer, sprites.ts).
+- T21 (S15) Niveles 3-10 + mecánicas (plataformas móviles, trampas, vehículos, hielo, cintas, mutantes, gravedad baja) + jefes 3-9. Route: subagent (writer).
+- T22 (S15) Jefe final EL CADEJO NEGRO (3 fases) + integración/verificación/commit. Route: parent.
 
 ## Log
 
@@ -52,3 +56,4 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - L8 — (usuario) "al inicio del juego puedes introducir como la historia del cadejo y los personajes asi todo mundo sabe quienes son, ademas ayudame a entender quienes son los enemigos, no lo entiendo"
 - L9 — Personajes finales: LA TENCHIS CÉLIBER (La Pupusera, personaje de Julio Yúdice) y COCOLITO (El Payaso, Roberto Alfaro).
 - L10 — (usuario) "podes poner algunos secretos y algo oculto, revisa los criterios a ver que cumplimos"
+- L11 — (usuario) "si dale, con subagentes" (niveles 3-10 + jefe final 3 fases)
