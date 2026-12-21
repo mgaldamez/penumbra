@@ -123,6 +123,7 @@ export class Game implements GameCtx {
   private tileSets = new Map<TileTheme, Record<string, HTMLCanvasElement>>();
   private backgrounds = new Map<TileTheme, HTMLCanvasElement>();
   private bgImages = new Map<number, HTMLImageElement>();
+  private portraits = new Map<CharacterId, HTMLImageElement>();
   private lastTime = 0;
   private acc = 0;
   private readonly step = 1 / 60;
@@ -139,6 +140,13 @@ export class Game implements GameCtx {
       const id = i;
       img.onload = () => this.bgImages.set(id, img);
       img.src = './levels/nivel-' + i + '.png';
+    }
+    // precargar retratos de personajes (fallback a sprite procedural si faltan)
+    const portraitIds: CharacterId[] = ['nayib', 'tenchis', 'cocolito', 'cadejo'];
+    for (const cid of portraitIds) {
+      const img = new Image();
+      img.onload = () => this.portraits.set(cid, img);
+      img.src = './portraits/' + cid + '.png';
     }
     window.addEventListener('keydown', () => this.audio.unlock(), { once: true });
     try {
@@ -892,21 +900,26 @@ export class Game implements GameCtx {
         g.strokeRect(cx - boxW / 2, 30, boxW, 160);
       }
       const char = CHARACTERS[chs[i]];
-      // retrato
-      const spr = charSprites(chs[i]);
+      // retrato: imagen IA si está cargada, si no, sprite procedural
+      const portrait = this.portraits.get(chs[i]);
       g.imageSmoothingEnabled = false;
-      g.drawImage(spr.idle, cx - 8, 40);
+      if (portrait) {
+        g.drawImage(portrait, cx - 24, 38, 48, 64);
+      } else {
+        const spr = charSprites(chs[i]);
+        g.drawImage(spr.idle, cx - 8, 40);
+      }
       g.fillStyle = '#e8e0d0';
       g.font = 'bold 10px monospace';
-      g.fillText(char.name, cx, 70);
+      g.fillText(char.name, cx, 106);
       g.fillStyle = '#a06bff';
       g.font = '8px monospace';
-      g.fillText(char.title, cx, 81);
+      g.fillText(char.title, cx, 117);
       g.fillStyle = '#8a8a98';
       g.font = '7px monospace';
       // descripción en varias líneas
       const lines = wrapText(char.desc, 12);
-      lines.forEach((ln, j) => g.fillText(ln, cx, 92 + j * 9));
+      lines.forEach((ln, j) => g.fillText(ln, cx, 128 + j * 9));
     }
     g.fillStyle = '#e8e0d0';
     g.font = '9px monospace';
