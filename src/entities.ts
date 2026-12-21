@@ -11,6 +11,7 @@ import {
   Rect,
   TILE,
   Vec2,
+  VIEW_H,
   WEAPONS,
   WeaponType,
   clamp,
@@ -429,6 +430,7 @@ export class Player implements Body {
   animT = 0;
   runFrame = 0;
   deathT = 0;
+  fellInPit = false;
   aimDx = 1;
   aimDy = 0;
   sprites: PlayerSprites;
@@ -506,6 +508,11 @@ export class Player implements Body {
 
     if (this.dead) {
       this.deathT -= dt;
+      if (this.fellInPit) {
+        // cae visiblemente al pozo durante la animación de muerte
+        this.vy = Math.min(this.vy + GRAVITY * dt, MAX_FALL);
+        this.y += this.vy * dt;
+      }
       this.anim = 'death';
       return;
     }
@@ -670,9 +677,14 @@ export class Player implements Body {
     if (this.x < 0) this.x = 0;
     if (this.x + this.w > ctx.level.pixelWidth) this.x = ctx.level.pixelWidth - this.w;
 
-    // caer a un pozo
-    if (this.y > ctx.level.height * TILE + 40) {
-      this.hit(9999, ctx);
+    // caer a un pozo: muere siempre (ignora invulnerabilidad) y se ve caer
+    if (this.y > VIEW_H - 30) {
+      this.fellInPit = true;
+      this.dead = true;
+      this.deathT = 1.2;
+      this.hp = 0;
+      ctx.audio.damage();
+      ctx.onPlayerDeath();
     }
   }
 
