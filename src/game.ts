@@ -2,7 +2,7 @@
 import { AudioManager } from './audio';
 import { CHARACTER_ORDER, CHARACTERS, CharacterId, TILE, VIEW_H, VIEW_W, WEAPONS, WeaponType, rectsOverlap } from './config';
 import { Boss, Enemy, GameCtx, MovingPlatform, Particle, Pickup, Player, Projectile } from './entities';
-import { InputManager } from './input';
+import { Action, InputManager } from './input';
 import { LEVELS, Level, LevelSpec } from './level';
 import { buildBackground, buildPlayerSprites, buildTileSet, TileTheme } from './sprites';
 
@@ -80,6 +80,25 @@ const STORY_PAGES: { title: string; lines: string[] }[] = [
   },
 ];
 
+interface TouchButton {
+  action: Action;
+  x: number;
+  y: number;
+  r: number;
+  label: string;
+}
+
+// Touch button regions in internal 480x270 coordinates (bottom of the screen).
+const TOUCH_BUTTONS: TouchButton[] = [
+  { action: 'left', x: 40, y: 225, r: 22, label: '←' },
+  { action: 'right', x: 90, y: 225, r: 22, label: '→' },
+  { action: 'up', x: 65, y: 190, r: 16, label: '↑' },
+  { action: 'down', x: 65, y: 245, r: 16, label: '↓' },
+  { action: 'jump', x: 430, y: 220, r: 24, label: 'SALTAR' },
+  { action: 'shoot', x: 430, y: 170, r: 24, label: 'DISPARAR' },
+  { action: 'dash', x: 368, y: 225, r: 18, label: 'DASH' },
+];
+
 export class Game implements GameCtx {
   // --- GameCtx ---
   level: Level;
@@ -127,6 +146,8 @@ export class Game implements GameCtx {
   private lastTime = 0;
   private acc = 0;
   private readonly step = 1 / 60;
+  private isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  private touchPoints = new Map<number, { x: number; y: number }>();
 
   constructor(private g: CanvasRenderingContext2D) {
     this.input = new InputManager();
@@ -172,8 +193,93 @@ export class Game implements GameCtx {
       }
     });
     this.audio.startMusic('menu');
+    if (this.isTouch) {
+      const canvas = this.g.canvas;
+      canvas.addEventListener('touchstart', this.onTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', this.onTouchMove, { passive: false });
+      canvas.addEventListener('touchend', this.onTouchEnd, { passive: false });
+      canvas.addEventListener('touchcancel', this.onTouchEnd, { passive: false });
+    }
     requestAnimationFrame(this.loop);
   }
+
+  // -------------------------------------------------------------------------
+  // Touch controls
+  // -------------------------------------------------------------------------
+  private toInternal(t: Touch): { x: number; y: number } {
+    const canvas = this.g.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / VIEW_W, rect.height / VIEW_H) || 1;
+    const offX = (rect.width - VIEW_W * scale) / 2;
+    const offY = (rect.height - VIEW_H * scale) / 2;
+    return {
+      x: (t.clientX - rect.left - offX) / scale,
+      y: (t.clientY - rect.top - offY) / scale,
+    };
+  }
+
+  private touchButtonAt(x: number, y: number): TouchButton | null {
+    let best: TouchButton | null = null;
+    let bestDist = Infinity;
+    for (const b of TOUCH_BUTTONS) {
+      const dx = x - b.x;
+      const dy = y - b.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= b.r && dist < bestDist) {
+        best = b;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  private syncTouchButtons(): void {
+    const active = new Set<Action>();
+    if (this.state === 'playing') {
+      for (const p of this.touchPoints.values()) {
+        const b = this.touchButtonAt(p.x, p.y);
+        if (b) active.add(b.action);
+      }
+    }
+    for (const b of TOUCH_BUTTONS) {
+      this.input.setTouch(b.action, active.has(b.action));
+    }
+  }
+
+  private onTouchStart = (e: TouchEvent): void => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) {
+      this.touchPoints.set(t.identifier, this.toInternal(t));
+    }
+    // Outside gameplay, a tap on empty space acts as confirm.
+    if (this.state !== 'playing') {
+      for (const t of Array.from(e.changedTouches)) {
+        const p = this.toInternal(t);
+        if (!this.touchButtonAt(p.x, p.y)) {
+          this.input.setTouch('confirm', true);
+          this.input.setTouch('confirm', false);
+          break;
+        }
+      }
+    }
+    this.syncTouchButtons();
+  };
+
+  private onTouchMove = (e: TouchEvent): void => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) {
+      this.touchPoints.set(t.identifier, this.toInternal(t));
+    }
+    this.syncTouchButtons();
+  };
+
+  private onTouchEnd = (e: TouchEvent): void => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) {
+      this.touchPoints.delete(t.identifier);
+    }
+    this.syncTouchButtons();
+  };
 
   // -------------------------------------------------------------------------
   // GameCtx
@@ -311,6 +417,8 @@ export class Game implements GameCtx {
     const dt = Math.min(0.1, (t - this.lastTime) / 1000 || 0);
     this.lastTime = t;
     this.acc += dt;
+    this.input.syncGamepad();
+    if (this.isTouch) this.syncTouchButtons();
     while (this.acc >= this.step) {
       this.update(this.step);
       this.acc -= this.step;
@@ -714,6 +822,34 @@ export class Game implements GameCtx {
 
     this.drawHUD();
     this.drawBanners();
+    this.drawTouchControls();
+  }
+
+  private drawTouchControls(): void {
+    if (!this.isTouch || this.state !== 'playing') return;
+    const g = this.g;
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const b of TOUCH_BUTTONS) {
+      const pressed = this.input.isDown(b.action);
+      g.globalAlpha = pressed ? 0.6 : 0.3;
+      g.fillStyle = '#0d0a16';
+      g.beginPath();
+      g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = pressed ? 0.95 : 0.65;
+      g.strokeStyle = pressed ? '#ffb347' : '#e8e0d0';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = pressed ? 1 : 0.85;
+      g.fillStyle = pressed ? '#ffd27a' : '#e8e0d0';
+      g.font = b.label.length > 1 ? 'bold 7px monospace' : 'bold 12px monospace';
+      g.fillText(b.label, b.x, b.y + 1);
+    }
+    g.restore();
   }
 
   private drawHUD(): void {
