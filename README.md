@@ -73,6 +73,10 @@ Cada nivel tiene checkpoints, enemigos (8 tipos: terrestres, voladores y a dista
 
 ## 🤖 Herramientas de IA utilizadas
 
+<a href="https://github.com/Gentleman-Programming/gentle-ai">
+  <img width="220" src="https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/docs/assets/brand/built-with-gentle-ai.png" alt="Built with Gentle-AI" />
+</a>
+
 - **gentle-ai** (orquestación con subagentes y Organic Driven Development)
 - **DeepSeek V4 Pro (latest)** — agente principal / orquestador
 - **DeepSeek V4.1 Flash** — subagentes de escritura (writers)
