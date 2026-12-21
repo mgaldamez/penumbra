@@ -761,19 +761,23 @@ export class Game implements GameCtx {
   // -------------------------------------------------------------------------
   // Pantallas
   // -------------------------------------------------------------------------
+  private drawBgImage(levelId: number, dim: number): void {
+    const g = this.g;
+    const img = this.bgImages.get(levelId);
+    if (img) {
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, 0, 0, VIEW_W, VIEW_H);
+    } else {
+      g.fillStyle = '#06050a';
+      g.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    g.fillStyle = 'rgba(6,5,10,' + dim + ')';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
   private drawTitle(): void {
     const g = this.g;
-    g.fillStyle = '#06050a';
-    g.fillRect(0, 0, VIEW_W, VIEW_H);
-    // luna
-    g.fillStyle = '#e8e0d0';
-    g.beginPath();
-    g.arc(VIEW_W * 0.8, 60, 24, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#06050a';
-    g.beginPath();
-    g.arc(VIEW_W * 0.8 + 8, 56, 20, 0, Math.PI * 2);
-    g.fill();
+    this.drawBgImage(1, 0.6);
     // título
     g.textAlign = 'center';
     g.fillStyle = '#7a3cff';
@@ -806,12 +810,6 @@ export class Game implements GameCtx {
       }
     }
 
-    // siluetas
-    g.fillStyle = '#0e0a18';
-    for (let i = 0; i < 12; i++) {
-      g.fillRect(i * 42, VIEW_H - 40, 10, 40);
-      g.fillRect(i * 42 - 3, VIEW_H - 48, 16, 8);
-    }
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
       g.fillStyle = '#e8e0d0';
       g.font = '9px monospace';
@@ -823,8 +821,8 @@ export class Game implements GameCtx {
   private drawStory(): void {
     const g = this.g;
     const page = STORY_PAGES[Math.min(this.storyPage, STORY_PAGES.length - 1)];
-    g.fillStyle = '#06050a';
-    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    const storyBg = [1, 10, 2, 8][Math.min(this.storyPage, 3)];
+    this.drawBgImage(storyBg, 0.72);
     g.textAlign = 'center';
     g.fillStyle = '#ffb347';
     g.font = 'bold 14px monospace';
@@ -847,8 +845,7 @@ export class Game implements GameCtx {
 
   private drawCharSelect(): void {
     const g = this.g;
-    g.fillStyle = '#06050a';
-    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    this.drawBgImage(1, 0.65);
     g.textAlign = 'center';
     g.fillStyle = '#ffb347';
     g.font = 'bold 14px monospace';
