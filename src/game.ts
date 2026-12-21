@@ -300,6 +300,8 @@ export class Game implements GameCtx {
     if (this.konami) this.player.lives = 30;
     this.state = 'playing';
     this.audio.startMusic('level');
+    this.toastText = this.player.char.catchphrase;
+    this.toastT = 2.0;
   }
 
   // -------------------------------------------------------------------------
@@ -920,6 +922,10 @@ export class Game implements GameCtx {
       // descripción en varias líneas
       const lines = wrapText(char.desc, 12);
       lines.forEach((ln, j) => g.fillText(ln, cx, 128 + j * 9));
+      // frase célebre
+      g.fillStyle = '#ffd27a';
+      g.font = 'bold 7px monospace';
+      g.fillText(char.catchphrase, cx, 128 + lines.length * 9 + 4);
     }
     g.fillStyle = '#e8e0d0';
     g.font = '9px monospace';

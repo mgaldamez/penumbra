@@ -118,6 +118,7 @@ export interface CharacterDef {
   cooldownMult: number; // multiplicador de cooldown (menor = más rápido)
   projectileScale: number; // tamaño de proyectil
   desc: string;
+  catchphrase: string; // frase célebre
   // colores
   coat: string;
   trim: string;
@@ -137,6 +138,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     cooldownMult: 0.8,
     projectileScale: 1.0,
     desc: 'El mero mero. Recarga más rápido.',
+    catchphrase: '¡Vamos, cheros!',
     coat: '#22304a',
     trim: '#c8d4e8',
     skin: '#e0b890',
@@ -153,6 +155,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     cooldownMult: 0.85,
     projectileScale: 1.0,
     desc: 'La pupusera del barrio. Consejera y directa.',
+    catchphrase: '¡Elaaa mamayita!',
     coat: '#8f1f2a',
     trim: '#2a0d12',
     skin: '#e0b890',
@@ -169,6 +172,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     cooldownMult: 1.0,
     projectileScale: 1.5,
     desc: 'El payaso de fierro. ¡Qué chivo, vos!',
+    catchphrase: '¡Qué chivo, va vos!',
     coat: '#e0483a',
     trim: '#ffd27a',
     skin: '#e8c8a8',
@@ -185,6 +189,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     cooldownMult: 0.85,
     projectileScale: 1.2,
     desc: 'El perro que te guía. Rápido y leal.',
+    catchphrase: '¡Grrr... te guío!',
     coat: '#e8e8f0',
     trim: '#b0b0cc',
     skin: '#d8d8e8',
