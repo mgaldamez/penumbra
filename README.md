@@ -39,8 +39,8 @@ Jugable directo desde el navegador. Sin dependencias de runtime externas.
 | Personaje | Clase | Pasiva |
 |---|---|---|
 | **NAYIB** | El Comandante | El mero mero. Recarga más rápido |
-| **LA BICHA** | La Cipota | Más rápida que el Pum. Resiste menos |
-| **EL CHERO** | El Broder | El broder de fierro. Golpea duro |
+| **LA TENCHIS CELIBER** | La Tenchis | Más rápida que el Pum. Resiste menos |
+| **COCOLITO** | El Payaso | El payaso de fierro. ¡Qué chivo, vos! |
 
 ## 🔫 Armas
 

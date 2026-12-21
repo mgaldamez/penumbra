@@ -138,21 +138,21 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
   const bodyTop = crouched ? 6 : 6;
   const legTop = crouched ? 10 : 16;
   const isNayib = ch.id === 'nayib';
-  const isBicha = ch.id === 'bicha';
-  const isChero = ch.id === 'chero';
+  const isTenchis = ch.id === 'tenchis';
+  const isCocolito = ch.id === 'cocolito';
 
-  const headX = isChero ? 4 : 5;
-  const headW = isChero ? 8 : 6;
-  const torsoX = isChero ? 3 : 4;
-  const torsoW = isChero ? 10 : 8;
-  const shoulderW = isChero ? 3 : 2;
-  const shoulderLX = isChero ? 1 : 3;
-  const shoulderRX = isChero ? 12 : 11;
+  const headX = isCocolito ? 4 : 5;
+  const headW = isCocolito ? 8 : 6;
+  const torsoX = isCocolito ? 3 : 4;
+  const torsoW = isCocolito ? 10 : 8;
+  const shoulderW = isCocolito ? 3 : 2;
+  const shoulderLX = isCocolito ? 1 : 3;
+  const shoulderRX = isCocolito ? 12 : 11;
 
   // head
   rect(g, headX, headY, headW, 5, skin);
   // hair
-  if (isChero) {
+  if (isCocolito) {
     rect(g, 3, headY, 10, 2, hair);
     rect(g, 3, headY + 1, 1, 2, hair);
     rect(g, 12, headY + 1, 1, 2, hair);
@@ -161,8 +161,8 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
     rect(g, 4, headY + 1, 1, 2, hair);
     rect(g, 11, headY + 1, 1, 2, hair);
   }
-  // long hair trailing behind LA BICHA
-  if (isBicha) {
+  // long hair trailing behind LA TENCHIS CELIBER
+  if (isTenchis) {
     rect(g, 3, headY + 1, 2, 8, hair);
     rect(g, 2, headY + 5, 1, 4, hair);
     rect(g, 4, headY + 6, 2, 3, hair);
@@ -176,12 +176,17 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
     // dark sunglasses over the eyes
     rect(g, 5, headY + 2, 6, 1, '#11131a');
     px(g, 6, headY + 2, '#3a4a68');
-  } else if (isChero) {
+  } else if (isCocolito) {
     px(g, 7, headY + 2, '#14141a');
     px(g, 10, headY + 2, '#14141a');
   } else {
     px(g, 8, headY + 2, '#14141a');
     px(g, 9, headY + 2, '#14141a');
+  }
+  // clown nose for COCOLITO
+  if (isCocolito) {
+    px(g, 8, headY + 3, '#e0405a');
+    px(g, 9, headY + 3, '#e0405a');
   }
   px(g, 8, headY + 4, '#14141a');
 
@@ -207,13 +212,13 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
     rect(g, torsoX, bodyTop, torsoW, 10, coat);
     rect(g, torsoX, bodyTop, torsoW, 1, trim);
     rect(g, torsoX, bodyTop + 3, torsoW, 1, trim);
-    // shoulder pads (wider for EL CHERO)
+    // shoulder pads (wider for COCOLITO)
     rect(g, shoulderLX, bodyTop + 1, shoulderW, 3, trim);
     rect(g, shoulderRX, bodyTop + 1, shoulderW, 3, trim);
   }
 
-  // long hair lock falling down the back of LA BICHA
-  if (isBicha && !crouched) {
+  // long hair lock falling down the back of LA TENCHIS CELIBER
+  if (isTenchis && !crouched) {
     rect(g, 3, bodyTop, 2, 5, hair);
     rect(g, 2, bodyTop + 4, 1, 3, hair);
   }

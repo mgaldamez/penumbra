@@ -96,7 +96,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
 export const WEAPON_ORDER: WeaponType[] = ['normal', 'spread', 'laser', 'flame', 'rocket'];
 
 // ---- Personajes ----
-export type CharacterId = 'nayib' | 'bicha' | 'chero';
+export type CharacterId = 'nayib' | 'tenchis' | 'cocolito';
 
 export interface CharacterDef {
   id: CharacterId;
@@ -133,10 +133,10 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     skin: '#e0b890',
     hair: '#141822',
   },
-  bicha: {
-    id: 'bicha',
-    name: 'LA BICHA',
-    title: 'La Cipota',
+  tenchis: {
+    id: 'tenchis',
+    name: 'LA TENCHIS CELIBER',
+    title: 'La Tenchis',
     hp: 80,
     speed: 178,
     jump: 470,
@@ -149,25 +149,25 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     skin: '#e0b890',
     hair: '#3a0d14',
   },
-  chero: {
-    id: 'chero',
-    name: 'EL CHERO',
-    title: 'El Broder',
+  cocolito: {
+    id: 'cocolito',
+    name: 'COCOLITO',
+    title: 'El Payaso',
     hp: 145,
     speed: 106,
     jump: 360,
     damageMult: 1.4,
     cooldownMult: 1.0,
     projectileScale: 1.5,
-    desc: 'El broder de fierro. Golpea duro.',
-    coat: '#3f522a',
-    trim: '#9aa06a',
-    skin: '#c89670',
-    hair: '#1c2414',
+    desc: 'El payaso de fierro. ¡Qué chivo, vos!',
+    coat: '#e0483a',
+    trim: '#ffd27a',
+    skin: '#e8c8a8',
+    hair: '#ff7a2a',
   },
 };
 
-export const CHARACTER_ORDER: CharacterId[] = ['nayib', 'bicha', 'chero'];
+export const CHARACTER_ORDER: CharacterId[] = ['nayib', 'tenchis', 'cocolito'];
 
 // ---- Enemigos ----
 export type EnemyKind =
