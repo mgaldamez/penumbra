@@ -44,3 +44,4 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - L4 — Primera versión completa y verificada en navegador (T1-T12): engine, 3 cazadores, 5 armas, 8 enemigos, 2 niveles con jefes, vidas/checkpoints, UI completa, audio retro. Bug corregido: respawn reseteaba vidas a 3.
 - L5 — (usuario) "metele jerga Salvadorena, personajes, palabras, y demas, por ejemplo un personaje llamado nayib como el presidente... mejora los personajes y los movimientos tambien. lanza subagentes pa que te ayuden."
 - L6 — (usuario) "tambien ponele una ayuda para ver los comandos y teclas"
+- L7 — Nombre final: "PENUMBRA: Operación Cadejo" (el Cadejo = perro sobrenatural del folklore centroamericano; blanco protege, negro corrompe). Subagentes: contenido salvadoreño + movimiento + ayuda, integrados y verificados. README con herramientas de IA (gentle-ai, DeepSeek V4 Pro, DeepSeek V4.1 Flash, gentle-shell-gpui).
