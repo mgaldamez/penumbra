@@ -1,0 +1,16 @@
+{
+  "name": "penumbra",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "PENUMBRA — Run & Gun retro de fantasía oscura (game jam)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}

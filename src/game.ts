@@ -1,0 +1,770 @@
+// Game — orquestador principal de PENUMBRA.
+import { AudioManager } from './audio';
+import { CHARACTER_ORDER, CHARACTERS, CharacterId, TILE, VIEW_H, VIEW_W, WEAPONS, WeaponType } from './config';
+import { Boss, Enemy, GameCtx, Particle, Pickup, Player, Projectile } from './entities';
+import { InputManager } from './input';
+import { LEVELS, Level, LevelSpec } from './level';
+import { buildBackground, buildPlayerSprites, buildTileSet, TileTheme } from './sprites';
+
+type GameState =
+  | 'title'
+  | 'charSelect'
+  | 'instructions'
+  | 'playing'
+  | 'paused'
+  | 'gameOver'
+  | 'victory'
+  | 'ranking';
+
+interface RankEntry {
+  score: number;
+  char: string;
+  level: number;
+  date: string;
+}
+
+const RANK_KEY = 'penumbra.ranking';
+
+export class Game implements GameCtx {
+  // --- GameCtx ---
+  level: Level;
+  input: InputManager;
+  audio: AudioManager;
+  projectiles: Projectile[] = [];
+  particles: Particle[] = [];
+  enemies: Enemy[] = [];
+  pickups: Pickup[] = [];
+  boss: Boss | null = null;
+  cameraX = 0;
+
+  // --- estado ---
+  state: GameState = 'title';
+  player: Player;
+  score = 0;
+  levelIndex = 0;
+  selectedChar: CharacterId = 'corvo';
+  private bossSpawned = false;
+  private respawnPoint = { x: 0, y: 0 };
+  private levelClearT = 0;
+  private levelClearing = false;
+  private bannerT = 0;
+  private bannerText = '';
+  private toastT = 0;
+  private toastText = '';
+  private shakeT = 0;
+  private animT = 0;
+  private blinkT = 0;
+  private tileSets = new Map<TileTheme, Record<string, HTMLCanvasElement>>();
+  private backgrounds = new Map<TileTheme, HTMLCanvasElement>();
+  private lastTime = 0;
+  private acc = 0;
+  private readonly step = 1 / 60;
+
+  constructor(private g: CanvasRenderingContext2D) {
+    this.input = new InputManager();
+    this.audio = new AudioManager();
+    this.level = new Level(LEVELS[0]);
+    this.player = new Player('corvo', { x: 0, y: 0 });
+    this.respawnPoint = { ...LEVELS[0].spawn };
+    window.addEventListener('keydown', () => this.audio.unlock(), { once: true });
+    this.audio.startMusic('menu');
+    requestAnimationFrame(this.loop);
+  }
+
+  // -------------------------------------------------------------------------
+  // GameCtx
+  // -------------------------------------------------------------------------
+  addProjectile(p: Projectile): void {
+    this.projectiles.push(p);
+  }
+  addParticle(p: Particle): void {
+    if (this.particles.length < 400) this.particles.push(p);
+  }
+  addScore(n: number): void {
+    this.score += n;
+  }
+  addPickup(type: string): void {
+    if ((WEAPONS as Record<string, unknown>)[type]) {
+      this.toastText = WEAPONS[type as WeaponType].name + '!';
+    } else if (type === 'life') this.toastText = '+1 VIDA';
+    else if (type === 'speed') this.toastText = 'VELOCIDAD!';
+    else if (type === 'shield') this.toastText = 'PROTECCIÓN!';
+    this.toastT = 1.6;
+  }
+  shake(amount: number): void {
+    this.shakeT = Math.max(this.shakeT, amount);
+  }
+  onPlayerDeath(): void {
+    this.player.lives -= 1;
+    if (this.player.lives <= 0) {
+      this.player.lives = 0;
+      this.saveScore();
+      this.audio.stopMusic();
+      this.state = 'gameOver';
+    }
+  }
+  onBossDefeated(): void {
+    if (this.levelClearing) return;
+    this.levelClearing = true;
+    this.levelClearT = 2.0;
+    this.addScore(1000);
+  }
+  onLevelComplete(): void {
+    // usado por jefe: progresión
+  }
+
+  // -------------------------------------------------------------------------
+  // Carga de nivel
+  // -------------------------------------------------------------------------
+  private loadLevel(index: number): void {
+    this.levelIndex = index;
+    const spec: LevelSpec = LEVELS[index];
+    this.level = new Level(spec);
+    this.projectiles = [];
+    this.enemies = [];
+    this.pickups = [];
+    this.particles = [];
+    this.boss = null;
+    this.bossSpawned = false;
+    this.levelClearing = false;
+    this.levelClearT = 0;
+    this.respawnPoint = { ...spec.spawn };
+    this.player = new Player(this.selectedChar, { ...spec.spawn });
+    this.cameraX = 0;
+
+    // enemigos
+    for (const s of spec.enemies) {
+      const e = new Enemy(s.kind, s.x * TILE, 0);
+      e.y = (s.y !== undefined ? s.y * TILE : spec.groundRow * TILE) - e.h;
+      this.enemies.push(e);
+    }
+    // pickups
+    for (const p of spec.pickups) {
+      this.pickups.push(new Pickup(p.type, p.x * TILE, p.y * TILE));
+    }
+
+    this.bannerText = `NIVEL ${spec.id} — ${spec.name}`;
+    this.bannerT = 2.6;
+    this.audio.startMusic('level');
+  }
+
+  private startRun(): void {
+    this.score = 0;
+    this.loadLevel(0);
+    this.state = 'playing';
+    this.audio.startMusic('level');
+  }
+
+  // -------------------------------------------------------------------------
+  // Bucle
+  // -------------------------------------------------------------------------
+  private loop = (t: number): void => {
+    const dt = Math.min(0.1, (t - this.lastTime) / 1000 || 0);
+    this.lastTime = t;
+    this.acc += dt;
+    while (this.acc >= this.step) {
+      this.update(this.step);
+      this.acc -= this.step;
+    }
+    this.render();
+    this.input.endFrame();
+    requestAnimationFrame(this.loop);
+  };
+
+  private update(dt: number): void {
+    this.animT += dt;
+    this.blinkT += dt;
+    this.toastT = Math.max(0, this.toastT - dt);
+    this.bannerT = Math.max(0, this.bannerT - dt);
+    this.shakeT = Math.max(0, this.shakeT - dt * 60);
+
+    switch (this.state) {
+      case 'title':
+        if (this.input.consume('confirm')) {
+          this.audio.unlock();
+          this.state = 'charSelect';
+        }
+        break;
+      case 'charSelect':
+        if (this.input.consume('left')) {
+          this.selectedChar = cycleChar(this.selectedChar, -1);
+          this.audio.pickup();
+        }
+        if (this.input.consume('right')) {
+          this.selectedChar = cycleChar(this.selectedChar, 1);
+          this.audio.pickup();
+        }
+        if (this.input.consume('confirm')) {
+          this.audio.unlock();
+          this.startRun();
+        }
+        if (this.input.consume('down')) {
+          this.state = 'instructions';
+        }
+        break;
+      case 'instructions':
+        if (this.input.consume('confirm') || this.input.consume('pause')) {
+          this.state = 'charSelect';
+        }
+        break;
+      case 'playing':
+        this.updatePlaying(dt);
+        break;
+      case 'paused':
+        if (this.input.consume('pause')) this.state = 'playing';
+        break;
+      case 'gameOver':
+      case 'victory':
+        if (this.input.consume('confirm')) this.state = 'ranking';
+        break;
+      case 'ranking':
+        if (this.input.consume('confirm')) this.state = 'title';
+        break;
+    }
+
+    // silencio global (tecla M)
+    if (this.input.consume('mute')) {
+      this.audio.unlock();
+      this.audio.setMuted(!this.audio.isMuted());
+    }
+  }
+
+  private updatePlaying(dt: number): void {
+    if (this.input.consume('pause')) {
+      this.state = 'paused';
+      return;
+    }
+
+    // disparo del jefe al cruzar el trigger
+    if (!this.bossSpawned && this.player.x >= this.level.spec.bossTriggerX) {
+      this.spawnBoss();
+    }
+
+    // checkpoints
+    for (const cp of this.level.spec.checkpoints) {
+      if (this.player.x >= cp.x && this.respawnPoint.x < cp.x) {
+        this.respawnPoint = { ...cp };
+        this.toastText = 'CHECKPOINT';
+        this.toastT = 1.4;
+        this.audio.pickup();
+      }
+    }
+
+    // si el jugador murió, esperar la animación y respawnear
+    if (this.player.dead && this.player.deathT <= 0) {
+      this.respawn();
+    }
+
+    this.player.update(dt, this);
+
+    // actualizar entidades
+    for (const e of this.enemies) e.update(dt, this);
+    if (this.boss) this.boss.update(dt, this);
+    for (const p of this.projectiles) p.update(dt, this);
+    for (const p of this.pickups) p.update(dt, this);
+    for (const p of this.particles) p.update(dt);
+
+    // limpieza
+    this.enemies = this.enemies.filter((e) => !(e.dead && e.deathT <= 0));
+    this.projectiles = this.projectiles.filter((p) => !p.dead);
+    this.pickups = this.pickups.filter((p) => !p.dead);
+    this.particles = this.particles.filter((p) => !p.dead);
+
+    // progresión tras vencer al jefe
+    if (this.levelClearing) {
+      this.levelClearT -= dt;
+      if (this.levelClearT <= 0) {
+        if (this.levelIndex < LEVELS.length - 1) {
+          this.loadLevel(this.levelIndex + 1);
+        } else {
+          this.saveScore();
+          this.state = 'victory';
+          this.audio.stopMusic();
+        }
+      }
+    }
+
+    // cámara
+    const target = this.player.x + this.player.w / 2 - VIEW_W / 2;
+    const maxCam = this.level.pixelWidth - VIEW_W;
+    this.cameraX = Math.max(0, Math.min(maxCam, target));
+
+    // victoria alternativa: llegar al final sin jefe (por si acaso)
+    if (this.player.x >= this.level.pixelWidth - 24 && !this.bossSpawned) {
+      this.spawnBoss();
+    }
+  }
+
+  private spawnBoss(): void {
+    this.bossSpawned = true;
+    const spec = this.level.spec;
+    const name = spec.id === 1 ? 'EL COLOSO CAÍDO' : 'EL VIGÍA DE CENIZA';
+    const hp = 260 + spec.id * 80;
+    this.boss = new Boss(spec.bossX * TILE, spec.groundRow * TILE - 36, spec.theme, name, hp);
+    this.toastText = '¡JEFE! ' + name;
+    this.toastT = 2.5;
+    this.audio.bossRoar();
+    this.audio.startMusic('boss');
+  }
+
+  private respawn(): void {
+    const lives = this.player.lives;
+    const weapon = this.player.weapon;
+    this.player = new Player(this.selectedChar, { ...this.respawnPoint });
+    this.player.lives = lives;
+    this.player.weapon = weapon;
+    this.player.invulnT = 2.0;
+    this.cameraX = Math.max(0, this.respawnPoint.x - VIEW_W / 2);
+  }
+
+  // -------------------------------------------------------------------------
+  // Ranking
+  // -------------------------------------------------------------------------
+  private saveScore(): void {
+    try {
+      const list = this.loadRanking();
+      list.push({
+        score: this.score,
+        char: this.selectedChar,
+        level: this.levelIndex + 1,
+        date: new Date().toLocaleDateString(),
+      });
+      list.sort((a, b) => b.score - a.score);
+      localStorage.setItem(RANK_KEY, JSON.stringify(list.slice(0, 10)));
+    } catch {
+      /* almacenamiento no disponible */
+    }
+  }
+
+  private loadRanking(): RankEntry[] {
+    try {
+      const raw = localStorage.getItem(RANK_KEY);
+      if (!raw) return [];
+      return JSON.parse(raw) as RankEntry[];
+    } catch {
+      return [];
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------------------
+  private render(): void {
+    const g = this.g;
+    g.imageSmoothingEnabled = false;
+    g.save();
+    if (this.shakeT > 0) {
+      g.translate((Math.random() - 0.5) * this.shakeT, (Math.random() - 0.5) * this.shakeT);
+    }
+
+    switch (this.state) {
+      case 'title':
+        this.drawTitle();
+        break;
+      case 'charSelect':
+        this.drawCharSelect();
+        break;
+      case 'instructions':
+        this.drawInstructions();
+        break;
+      case 'playing':
+      case 'paused':
+        this.drawWorld();
+        if (this.state === 'paused') this.drawPause();
+        break;
+      case 'gameOver':
+        this.drawWorld();
+        this.drawGameOver();
+        break;
+      case 'victory':
+        this.drawWorld();
+        this.drawVictory();
+        break;
+      case 'ranking':
+        this.drawRanking();
+        break;
+    }
+    g.restore();
+  }
+
+  private drawWorld(): void {
+    const g = this.g;
+    const theme = this.level.spec.theme;
+
+    // fondo
+    let bg = this.backgrounds.get(theme);
+    if (!bg) {
+      bg = buildBackground(theme, VIEW_W, VIEW_H);
+      this.backgrounds.set(theme, bg);
+    }
+    g.drawImage(bg, 0, 0);
+
+    // tiles
+    let tiles = this.tileSets.get(theme);
+    if (!tiles) {
+      tiles = buildTileSet(theme);
+      this.tileSets.set(theme, tiles);
+    }
+    const x0 = Math.floor(this.cameraX / TILE);
+    const x1 = Math.min(this.level.width - 1, x0 + Math.ceil(VIEW_W / TILE) + 1);
+    for (let tx = x0; tx <= x1; tx++) {
+      for (let ty = 0; ty < this.level.height; ty++) {
+        const c = this.level.grid[ty][tx];
+        if (c === '.') continue;
+        const spr = tiles[c];
+        if (spr) g.drawImage(spr, tx * TILE - this.cameraX, ty * TILE);
+      }
+    }
+
+    // pickups
+    for (const p of this.pickups) p.draw(g);
+    // enemigos
+    for (const e of this.enemies) e.draw(g);
+    // jefe
+    if (this.boss) this.boss.draw(g);
+    // jugador
+    this.player.draw(g);
+    // proyectiles
+    for (const p of this.projectiles) p.draw(g);
+    // partículas
+    for (const p of this.particles) p.draw(g);
+
+    this.drawHUD();
+    this.drawBanners();
+  }
+
+  private drawHUD(): void {
+    const g = this.g;
+    const p = this.player;
+    g.textBaseline = 'top';
+
+    // vidas (corazones)
+    for (let i = 0; i < 3; i++) {
+      const x = 8 + i * 14;
+      g.fillStyle = i < p.lives ? '#e0405a' : '#3a2a30';
+      drawHeart(g, x, 8, 5);
+    }
+
+    // barra de HP
+    const hpW = 60;
+    g.fillStyle = '#0d0a16';
+    g.fillRect(8, 18, hpW, 6);
+    g.fillStyle = '#e0405a';
+    g.fillRect(8, 18, (p.hp / p.maxHp) * hpW, 6);
+    g.strokeStyle = '#4a4458';
+    g.strokeRect(7.5, 17.5, hpW + 1, 7);
+
+    // escudo activo
+    if (p.shieldT > 0) {
+      g.fillStyle = '#7aa0ff';
+      g.fillRect(8, 26, hpW, 2);
+    }
+
+    // arma
+    g.fillStyle = WEAPONS[p.weapon].color;
+    g.fillRect(8, 33, 8, 8);
+    g.fillStyle = '#e8e0d0';
+    g.font = '8px monospace';
+    g.fillText(WEAPONS[p.weapon].name.toUpperCase(), 20, 33);
+
+    // puntuación y nivel (arriba derecha)
+    g.fillStyle = '#e8e0d0';
+    g.font = 'bold 10px monospace';
+    g.textAlign = 'right';
+    g.fillText('PUNTOS ' + String(this.score).padStart(6, '0'), VIEW_W - 8, 8);
+    g.fillText('NIVEL ' + this.level.spec.id, VIEW_W - 8, 20);
+    g.textAlign = 'left';
+
+    // barra de vida del jefe
+    if (this.boss && this.boss.active && !this.boss.dead) {
+      const bw = 120;
+      const bx = VIEW_W / 2 - bw / 2;
+      g.fillStyle = '#0d0a16';
+      g.fillRect(bx, 8, bw, 7);
+      g.fillStyle = '#d0283a';
+      g.fillRect(bx, 8, (this.boss.hp / this.boss.maxHp) * bw, 7);
+      g.strokeStyle = '#4a4458';
+      g.strokeRect(bx - 0.5, 7.5, bw + 1, 8);
+      g.fillStyle = '#e8e0d0';
+      g.font = '7px monospace';
+      g.textAlign = 'center';
+      g.fillText(this.boss.name, VIEW_W / 2, 17);
+      g.textAlign = 'left';
+    }
+  }
+
+  private drawBanners(): void {
+    const g = this.g;
+    if (this.bannerT > 0) {
+      const a = Math.min(1, this.bannerT);
+      g.globalAlpha = a;
+      g.fillStyle = '#0d0a16';
+      g.fillRect(0, VIEW_H / 2 - 20, VIEW_W, 40);
+      g.fillStyle = '#ffb347';
+      g.font = 'bold 14px monospace';
+      g.textAlign = 'center';
+      g.fillText(this.bannerText, VIEW_W / 2, VIEW_H / 2 - 7);
+      g.fillStyle = '#e8e0d0';
+      g.font = '9px monospace';
+      g.fillText('¡SOBREVIVE!', VIEW_W / 2, VIEW_H / 2 + 8);
+      g.textAlign = 'left';
+      g.globalAlpha = 1;
+    }
+    if (this.toastT > 0) {
+      const a = Math.min(1, this.toastT);
+      g.globalAlpha = a;
+      g.fillStyle = '#e8c860';
+      g.font = 'bold 10px monospace';
+      g.textAlign = 'center';
+      g.fillText(this.toastText, VIEW_W / 2, VIEW_H - 24);
+      g.textAlign = 'left';
+      g.globalAlpha = 1;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Pantallas
+  // -------------------------------------------------------------------------
+  private drawTitle(): void {
+    const g = this.g;
+    g.fillStyle = '#06050a';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    // luna
+    g.fillStyle = '#e8e0d0';
+    g.beginPath();
+    g.arc(VIEW_W * 0.8, 60, 24, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#06050a';
+    g.beginPath();
+    g.arc(VIEW_W * 0.8 + 8, 56, 20, 0, Math.PI * 2);
+    g.fill();
+    // título
+    g.textAlign = 'center';
+    g.fillStyle = '#7a3cff';
+    g.font = 'bold 30px monospace';
+    g.fillText('PENUMBRA', VIEW_W / 2, 110);
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 11px monospace';
+    g.fillText('— LA ÚLTIMA CACERÍA —', VIEW_W / 2, 140);
+    // siluetas
+    g.fillStyle = '#0e0a18';
+    for (let i = 0; i < 12; i++) {
+      g.fillRect(i * 42, VIEW_H - 40, 10, 40);
+      g.fillRect(i * 42 - 3, VIEW_H - 48, 16, 8);
+    }
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillStyle = '#e8e0d0';
+      g.font = '11px monospace';
+      g.fillText('PRESIONA ENTER PARA EMPEZAR', VIEW_W / 2, VIEW_H - 30);
+    }
+    g.textAlign = 'left';
+  }
+
+  private drawCharSelect(): void {
+    const g = this.g;
+    g.fillStyle = '#06050a';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 14px monospace';
+    g.fillText('ELIGE TU CAZADOR', VIEW_W / 2, 20);
+
+    const chs = CHARACTER_ORDER;
+    for (let i = 0; i < chs.length; i++) {
+      const cx = VIEW_W / 2 + (i - 1) * 120;
+      const sel = chs[i] === this.selectedChar;
+      if (sel) {
+        g.fillStyle = '#1a1430';
+        g.fillRect(cx - 40, 30, 80, 160);
+        g.strokeStyle = '#ffb347';
+        g.strokeRect(cx - 40, 30, 80, 160);
+      }
+      const char = CHARACTERS[chs[i]];
+      // retrato
+      const spr = charSprites(chs[i]);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(spr.idle, cx - 8, 40);
+      g.fillStyle = '#e8e0d0';
+      g.font = 'bold 10px monospace';
+      g.fillText(char.name, cx, 70);
+      g.fillStyle = '#a06bff';
+      g.font = '8px monospace';
+      g.fillText(char.title, cx, 81);
+      g.fillStyle = '#8a8a98';
+      g.font = '7px monospace';
+      // descripción en varias líneas
+      const lines = wrapText(char.desc, 12);
+      lines.forEach((ln, j) => g.fillText(ln, cx, 92 + j * 9));
+    }
+    g.fillStyle = '#e8e0d0';
+    g.font = '9px monospace';
+    g.fillText('← → para elegir · ENTER para empezar · ↓ instrucciones', VIEW_W / 2, VIEW_H - 14);
+    g.textAlign = 'left';
+  }
+
+  private drawInstructions(): void {
+    const g = this.g;
+    g.fillStyle = '#06050a';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 14px monospace';
+    g.fillText('CONTROLES', VIEW_W / 2, 16);
+    g.textAlign = 'left';
+    g.fillStyle = '#e8e0d0';
+    g.font = '10px monospace';
+    const lines = [
+      '← → / A D ....... moverse',
+      'ESPACIO / Z ...... saltar',
+      '↓ / S ............ agacharse',
+      '↑ / W ............ apuntar arriba',
+      'X / J / K ........ disparar',
+      'P / ESC .......... pausa',
+      'M ................ silenciar sonido',
+      '',
+      '5 ARMAS: recógelas en el camino.',
+      'ESCUDO absorbe un golpe. VELOCIDAD corre más.',
+      '3 VIDAS. No caigas a los pozos.',
+    ];
+    lines.forEach((ln, i) => g.fillText(ln, 40, 40 + i * 14));
+    g.textAlign = 'center';
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillStyle = '#e8e0d0';
+      g.fillText('ENTER para volver', VIEW_W / 2, VIEW_H - 14);
+    }
+    g.textAlign = 'left';
+  }
+
+  private drawPause(): void {
+    const g = this.g;
+    g.fillStyle = 'rgba(6,5,10,0.7)';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#e8e0d0';
+    g.font = 'bold 18px monospace';
+    g.fillText('PAUSA', VIEW_W / 2, VIEW_H / 2 - 30);
+    g.font = '10px monospace';
+    g.fillText('P / ESC para continuar', VIEW_W / 2, VIEW_H / 2);
+    g.fillText('M para ' + (this.audio.isMuted() ? 'activar sonido' : 'silenciar'), VIEW_W / 2, VIEW_H / 2 + 14);
+    g.textAlign = 'left';
+  }
+
+  private drawGameOver(): void {
+    const g = this.g;
+    g.fillStyle = 'rgba(6,5,10,0.78)';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#d0283a';
+    g.font = 'bold 26px monospace';
+    g.fillText('GAME OVER', VIEW_W / 2, VIEW_H / 2 - 30);
+    g.fillStyle = '#e8e0d0';
+    g.font = '11px monospace';
+    g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2);
+    g.fillText('Las tres vidas se apagaron...', VIEW_W / 2, VIEW_H / 2 + 16);
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 40);
+    }
+    g.textAlign = 'left';
+  }
+
+  private drawVictory(): void {
+    const g = this.g;
+    g.fillStyle = 'rgba(6,5,10,0.8)';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 24px monospace';
+    g.fillText('¡VICTORIA!', VIEW_W / 2, VIEW_H / 2 - 40);
+    g.fillStyle = '#e8e0d0';
+    g.font = '11px monospace';
+    g.fillText('Cerraste la Grieta del Sol Negro.', VIEW_W / 2, VIEW_H / 2 - 14);
+    g.fillText('El Yermo retrocede... por ahora.', VIEW_W / 2, VIEW_H / 2);
+    g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2 + 20);
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 48);
+    }
+    g.textAlign = 'left';
+  }
+
+  private drawRanking(): void {
+    const g = this.g;
+    g.fillStyle = '#06050a';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 16px monospace';
+    g.fillText('RANKING LOCAL', VIEW_W / 2, 16);
+    g.textAlign = 'left';
+    const list = this.loadRanking();
+    if (list.length === 0) {
+      g.fillStyle = '#8a8a98';
+      g.textAlign = 'center';
+      g.font = '10px monospace';
+      g.fillText('Aún no hay héroes registrados.', VIEW_W / 2, VIEW_H / 2);
+    } else {
+      g.font = '10px monospace';
+      for (let i = 0; i < Math.min(10, list.length); i++) {
+        const e = list[i];
+        const y = 40 + i * 18;
+        g.fillStyle = i === 0 ? '#ffd27a' : '#e8e0d0';
+        g.fillText(`${i + 1}. ${String(e.score).padStart(6, '0')}`, 40, y);
+        g.fillText(e.char.toUpperCase(), 150, y);
+        g.fillText('N' + e.level, 230, y);
+        g.fillText(e.date, 280, y);
+      }
+    }
+    g.textAlign = 'center';
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillStyle = '#e8e0d0';
+      g.fillText('ENTER para volver', VIEW_W / 2, VIEW_H - 14);
+    }
+    g.textAlign = 'left';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function cycleChar(c: CharacterId, dir: number): CharacterId {
+  const i = CHARACTER_ORDER.indexOf(c);
+  const n = (i + dir + CHARACTER_ORDER.length) % CHARACTER_ORDER.length;
+  return CHARACTER_ORDER[n];
+}
+
+function drawHeart(g: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  g.beginPath();
+  g.moveTo(x + s / 2, y + s);
+  g.lineTo(x, y + s / 3);
+  g.arc(x + s / 4, y + s / 4, s / 4, Math.PI, 0);
+  g.arc(x + (3 * s) / 4, y + s / 4, s / 4, Math.PI, 0);
+  g.lineTo(x + s, y + s / 3);
+  g.lineTo(x + s / 2, y + s);
+  g.fill();
+}
+
+const charSpriteCache = new Map<CharacterId, ReturnType<typeof buildPlayerSprites>>();
+function charSprites(id: CharacterId): ReturnType<typeof buildPlayerSprites> {
+  let s = charSpriteCache.get(id);
+  if (!s) {
+    s = buildPlayerSprites(CHARACTERS[id]);
+    charSpriteCache.set(id, s);
+  }
+  return s;
+}
+
+function wrapText(text: string, maxLen: number): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > maxLen) {
+      lines.push(cur.trim());
+      cur = w;
+    } else {
+      cur += ' ' + w;
+    }
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  return lines;
+}
