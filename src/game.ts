@@ -121,6 +121,7 @@ export class Game implements GameCtx {
   private blinkT = 0;
   private tileSets = new Map<TileTheme, Record<string, HTMLCanvasElement>>();
   private backgrounds = new Map<TileTheme, HTMLCanvasElement>();
+  private bgImages = new Map<number, HTMLImageElement>();
   private lastTime = 0;
   private acc = 0;
   private readonly step = 1 / 60;
@@ -131,6 +132,13 @@ export class Game implements GameCtx {
     this.level = new Level(LEVELS[0]);
     this.player = new Player('nayib', { x: 0, y: 0 });
     this.respawnPoint = { ...LEVELS[0].spawn };
+    // precargar fondos de nivel generados por IA (fallback a procedural si faltan)
+    for (let i = 1; i <= LEVELS.length; i++) {
+      const img = new Image();
+      const id = i;
+      img.onload = () => this.bgImages.set(id, img);
+      img.src = './levels/nivel-' + i + '.png';
+    }
     window.addEventListener('keydown', () => this.audio.unlock(), { once: true });
     try {
       this.cadejoUnlocked = localStorage.getItem(UNLOCK_KEY) === '1';
@@ -577,13 +585,18 @@ export class Game implements GameCtx {
     const g = this.g;
     const theme = this.level.spec.theme;
 
-    // fondo
-    let bg = this.backgrounds.get(theme);
-    if (!bg) {
-      bg = buildBackground(theme, VIEW_W, VIEW_H);
-      this.backgrounds.set(theme, bg);
+    // fondo: imagen del nivel (IA) si está cargada, si no, procedural
+    const bgImg = this.bgImages.get(this.level.spec.id);
+    if (bgImg) {
+      g.drawImage(bgImg, 0, 0, VIEW_W, VIEW_H);
+    } else {
+      let bg = this.backgrounds.get(theme);
+      if (!bg) {
+        bg = buildBackground(theme, VIEW_W, VIEW_H);
+        this.backgrounds.set(theme, bg);
+      }
+      g.drawImage(bg, 0, 0);
     }
-    g.drawImage(bg, 0, 0);
 
     // tiles
     let tiles = this.tileSets.get(theme);
