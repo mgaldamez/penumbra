@@ -9,7 +9,7 @@ export interface EnemySpawn {
 }
 
 export interface PickupSpawn {
-  type: WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa';
+  type: WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa' | 'bomb';
   x: number; // tiles
   y: number; // tiles
 }
@@ -341,6 +341,7 @@ export const LEVEL2: LevelSpec = {
   ],
   pickups: [
     { type: 'spread', x: 14, y: 13 },
+    { type: 'grenade', x: 50, y: 8 },
     { type: 'speed', x: 36, y: 13 },
     { type: 'laser', x: 54, y: 13 },
     { type: 'life', x: 68, y: 13 },
@@ -510,6 +511,7 @@ export const LEVEL4: LevelSpec = {
   pickups: [
     { type: 'spread', x: 12, y: 13 },
     { type: 'speed', x: 24, y: 13 },
+    { type: 'bomb', x: 80, y: 8 },
     { type: 'laser', x: 48, y: 13 },
     { type: 'life', x: 60, y: 13 },
     { type: 'shield', x: 76, y: 13 },
@@ -587,6 +589,7 @@ export const LEVEL5: LevelSpec = {
   pickups: [
     { type: 'spread', x: 12, y: 13 },
     { type: 'speed', x: 28, y: 13 },
+    { type: 'grenade', x: 34, y: 13 },
     { type: 'laser', x: 52, y: 13 },
     { type: 'life', x: 68, y: 13 },
     { type: 'shield', x: 78, y: 13 },
@@ -747,6 +750,7 @@ export const LEVEL7: LevelSpec = {
   pickups: [
     { type: 'spread', x: 12, y: 13 },
     { type: 'speed', x: 28, y: 13 },
+    { type: 'grenade', x: 68, y: 8 },
     { type: 'laser', x: 52, y: 13 },
     { type: 'life', x: 66, y: 13 },
     { type: 'shield', x: 76, y: 13 },
@@ -825,6 +829,7 @@ export const LEVEL8: LevelSpec = {
   pickups: [
     { type: 'spread', x: 12, y: 13 },
     { type: 'speed', x: 28, y: 13 },
+    { type: 'bomb', x: 52, y: 8 },
     { type: 'laser', x: 50, y: 13 },
     { type: 'life', x: 64, y: 13 },
     { type: 'shield', x: 78, y: 13 },
@@ -907,6 +912,7 @@ export const LEVEL9: LevelSpec = {
     { type: 'life', x: 64, y: 13 },
     { type: 'shield', x: 76, y: 13 },
     { type: 'flame', x: 90, y: 13 },
+    { type: 'grenade', x: 96, y: 13 },
     { type: 'rocket', x: 110, y: 13 },
     { type: 'goldpupusa', x: 33, y: 6 },
     { type: 'goldpupusa', x: 69, y: 6 },
@@ -982,6 +988,7 @@ export const LEVEL10: LevelSpec = {
   pickups: [
     { type: 'spread', x: 12, y: 13 },
     { type: 'speed', x: 28, y: 13 },
+    { type: 'bomb', x: 82, y: 9 },
     { type: 'laser', x: 52, y: 13 },
     { type: 'life', x: 66, y: 13 },
     { type: 'shield', x: 76, y: 13 },

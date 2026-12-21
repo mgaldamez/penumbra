@@ -66,6 +66,7 @@ export interface GameCtx {
   addScore(n: number): void;
   notify(text: string): void;
   addPickup(type: string): void;
+  screenClear(): void;
   shake(amount: number): void;
   boss: Boss | null;
   cameraX: number;
@@ -253,6 +254,7 @@ export class Projectile {
   pierce: boolean;
   explodeOnHit: boolean;
   explodeRadius: number;
+  gravity: number;
   sprite: HTMLCanvasElement;
   hitIds = new Set<number>();
   dead = false;
@@ -270,6 +272,7 @@ export class Projectile {
     pierce?: boolean;
     explodeOnHit?: boolean;
     explodeRadius?: number;
+    gravity?: number;
   }) {
     this.x = opts.x;
     this.y = opts.y;
@@ -286,6 +289,7 @@ export class Projectile {
     this.pierce = opts.pierce ?? false;
     this.explodeOnHit = opts.explodeOnHit ?? false;
     this.explodeRadius = opts.explodeRadius ?? 28;
+    this.gravity = opts.gravity ?? 0;
     this.sprite = buildProjectile(opts.weapon);
   }
 
@@ -323,6 +327,7 @@ export class Projectile {
       this.dead = true;
       return;
     }
+    if (this.gravity) this.vy += this.gravity * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     const r = this.rect;
@@ -744,6 +749,26 @@ export class Player implements Body {
     } else if (this.weapon === 'flame') {
       fire(idx);
       fire((((idx + 1) % 8) + 8) % 8);
+    } else if (this.weapon === 'grenade') {
+      const dd = AIM_DIRS[idx];
+      const mx = handX + this.facing * dd.dx * 6;
+      const my = handY + dd.dy * 6;
+      ctx.addProjectile(
+        new Projectile({
+          x: mx - 2,
+          y: my - 1,
+          vx: this.facing * dd.dx * w.speed,
+          vy: -200,
+          weapon: this.weapon,
+          damage: 50 * this.char.damageMult,
+          owner: 'player',
+          scale: this.char.projectileScale,
+          explodeOnHit: true,
+          explodeRadius: 60,
+          life: 2.5,
+          gravity: 900,
+        }),
+      );
     } else {
       fire(idx);
     }
@@ -1230,7 +1255,7 @@ export class Boss implements Body {
 export class Pickup {
   x: number;
   y: number;
-  type: WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa';
+  type: WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa' | 'bomb';
   t = 0;
   dead = false;
   w = 10;
@@ -1262,6 +1287,8 @@ export class Pickup {
     if (this.type === 'goldpupusa') {
       // score and secret counter are handled by game.ts
       ctx.addPickup('goldpupusa');
+    } else if (this.type === 'bomb') {
+      ctx.screenClear();
     } else {
       if (this.type === 'life') {
         p.lives = Math.min(5, p.lives + 1);

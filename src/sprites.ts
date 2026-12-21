@@ -544,7 +544,7 @@ export function drawGunBarrel(
 ): void {
   const d = AIM_DIRS[dir];
   const barrel = PAL.steel;
-  const muzzle = { normal: '#ffd27a', spread: '#ff9d4a', laser: '#7af0ff', flame: '#ff5a2a', rocket: '#c0c8d8' }[weapon];
+  const muzzle = { normal: '#ffd27a', spread: '#ff9d4a', laser: '#7af0ff', flame: '#ff5a2a', rocket: '#c0c8d8', grenade: '#ff9d4a' }[weapon];
   // cañón: 3 px desde la mano
   for (let i = 1; i <= 3; i++) {
     const x = Math.round(hx + d.dx * i);
@@ -585,6 +585,12 @@ export function buildProjectile(weapon: WeaponType): HTMLCanvasElement {
         px(g, 1, 1, '#ff9d4a'); px(g, 2, 1, '#ffb347');
         px(g, 1, 2, '#ffb347'); px(g, 2, 2, '#ffd27a');
       });
+    case 'grenade':
+      return make(4, 4, (g) => {
+        rect(g, 1, 1, 2, 2, '#5a6a3a');
+        px(g, 0, 2, '#8a93a6');
+        px(g, 2, 0, '#ff9d4a');
+      });
     default:
       return make(4, 2, (g) => {
         rect(g, 0, 0, 4, 2, '#ffd27a');
@@ -597,7 +603,7 @@ export function buildProjectile(weapon: WeaponType): HTMLCanvasElement {
 // Pickups (cápsulas de arma + potenciadores)
 // ---------------------------------------------------------------------------
 
-export type PickupType = WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa';
+export type PickupType = WeaponType | 'speed' | 'shield' | 'life' | 'goldpupusa' | 'bomb';
 
 export function buildPickup(type: PickupType): HTMLCanvasElement {
   if (type === 'goldpupusa') {
@@ -626,6 +632,8 @@ export function buildPickup(type: PickupType): HTMLCanvasElement {
       laser: 'L',
       flame: 'F',
       rocket: 'R',
+      grenade: 'G',
+      bomb: 'V',
       speed: 'P',
       shield: 'C',
       life: '♥',
@@ -636,6 +644,8 @@ export function buildPickup(type: PickupType): HTMLCanvasElement {
       laser: '#7af0ff',
       flame: '#ff5a2a',
       rocket: '#c0c8d8',
+      grenade: '#ff9d4a',
+      bomb: '#ff7a2a',
       speed: '#7aff9a',
       shield: '#7aa0ff',
       life: '#ff7a9a',

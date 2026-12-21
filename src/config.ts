@@ -33,7 +33,7 @@ export function lerp(a: number, b: number, t: number): number {
 }
 
 // ---- Armas ----
-export type WeaponType = 'normal' | 'spread' | 'laser' | 'flame' | 'rocket';
+export type WeaponType = 'normal' | 'spread' | 'laser' | 'flame' | 'rocket' | 'grenade';
 
 export interface WeaponDef {
   id: WeaponType;
@@ -91,9 +91,18 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
     color: '#c0c8d8',
     desc: 'Lanzacohetes',
   },
+  grenade: {
+    id: 'grenade',
+    name: 'La Granada',
+    cooldown: 800,
+    damage: 50,
+    speed: 220,
+    color: '#ff9d4a',
+    desc: 'Arco y explosión en área',
+  },
 };
 
-export const WEAPON_ORDER: WeaponType[] = ['normal', 'spread', 'laser', 'flame', 'rocket'];
+export const WEAPON_ORDER: WeaponType[] = ['normal', 'spread', 'laser', 'flame', 'rocket', 'grenade'];
 
 // ---- Personajes ----
 export type CharacterId = 'nayib' | 'tenchis' | 'cocolito' | 'cadejo';

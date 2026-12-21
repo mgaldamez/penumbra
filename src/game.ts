@@ -182,6 +182,26 @@ export class Game implements GameCtx {
     this.toastText = text;
     this.toastT = 1.4;
   }
+  screenClear(): void {
+    for (const e of this.enemies) {
+      if (!e.dead) e.hit(99999, this);
+    }
+    if (this.boss && !this.boss.dead) {
+      this.boss.hit(150, this);
+    }
+    this.audio.explosion();
+    this.shake(14);
+    const cx = this.cameraX + VIEW_W / 2;
+    const cy = this.level.spec.groundRow * TILE;
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 180;
+      this.addParticle(
+        new Particle(cx, cy, Math.cos(a) * sp, -80 - Math.random() * 200, 0.7, i % 2 ? '#ff7a2a' : '#d0283a', 2),
+      );
+    }
+    this.notify('¡EL VOLCÁN ERUPCIONÓ!');
+  }
   addPickup(type: string): void {
     if ((WEAPONS as Record<string, unknown>)[type]) {
       this.toastText = WEAPONS[type as WeaponType].name + '!';
