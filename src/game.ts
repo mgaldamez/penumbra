@@ -104,6 +104,7 @@ export class Game implements GameCtx {
   private bossSpawned = false;
   private storyPage = 0;
   private menuIndex = 0;
+  private menuRepeatT = 0;
   private respawnPoint = { x: 0, y: 0 };
   private levelClearT = 0;
   private levelClearing = false;
@@ -332,15 +333,19 @@ export class Game implements GameCtx {
 
     switch (this.state) {
       case 'title':
-        if (this.input.consume('up')) {
-          this.menuIndex = (this.menuIndex + 3) % 4;
-          this.audio.unlock();
-          this.audio.pickup();
-        }
-        if (this.input.consume('down')) {
-          this.menuIndex = (this.menuIndex + 1) % 4;
-          this.audio.unlock();
-          this.audio.pickup();
+        this.menuRepeatT = Math.max(0, this.menuRepeatT - dt);
+        if (this.menuRepeatT <= 0) {
+          if (this.input.isDown('up')) {
+            this.menuIndex = (this.menuIndex + 3) % 4;
+            this.menuRepeatT = 0.16;
+            this.audio.unlock();
+            this.audio.pickup();
+          } else if (this.input.isDown('down')) {
+            this.menuIndex = (this.menuIndex + 1) % 4;
+            this.menuRepeatT = 0.16;
+            this.audio.unlock();
+            this.audio.pickup();
+          }
         }
         if (this.input.consume('confirm')) {
           this.audio.unlock();
@@ -376,13 +381,17 @@ export class Game implements GameCtx {
         }
         break;
       case 'charSelect':
-        if (this.input.consume('left')) {
-          this.selectedChar = cycleChar(this.selectedChar, -1, this.getSelectableChars());
-          this.audio.pickup();
-        }
-        if (this.input.consume('right')) {
-          this.selectedChar = cycleChar(this.selectedChar, 1, this.getSelectableChars());
-          this.audio.pickup();
+        this.menuRepeatT = Math.max(0, this.menuRepeatT - dt);
+        if (this.menuRepeatT <= 0) {
+          if (this.input.isDown('left')) {
+            this.selectedChar = cycleChar(this.selectedChar, -1, this.getSelectableChars());
+            this.menuRepeatT = 0.16;
+            this.audio.pickup();
+          } else if (this.input.isDown('right')) {
+            this.selectedChar = cycleChar(this.selectedChar, 1, this.getSelectableChars());
+            this.menuRepeatT = 0.16;
+            this.audio.pickup();
+          }
         }
         if (this.input.consume('confirm')) {
           this.audio.unlock();
