@@ -337,7 +337,7 @@ export class Game implements GameCtx {
         this.state = 'help';
       }
     }
-    if (this.state === 'help' && (this.input.consume('pause') || this.input.consume('confirm'))) {
+    if (this.state === 'help' && (this.input.drain('pause') || this.input.drain('confirm'))) {
       this.state = this.returnState;
     }
 
@@ -357,8 +357,9 @@ export class Game implements GameCtx {
             this.audio.pickup();
           }
         }
-        if (this.input.consume('confirm')) {
+        if (this.input.drain('confirm')) {
           this.audio.unlock();
+          this.audio.pickup();
           switch (this.menuIndex) {
             case 0:
               this.storyPage = 0;
@@ -378,14 +379,14 @@ export class Game implements GameCtx {
         }
         break;
       case 'story':
-        if (this.input.consume('confirm')) {
+        if (this.input.drain('confirm')) {
           this.storyPage++;
           if (this.storyPage >= STORY_PAGES.length) {
             this.storyPage = 0;
             this.state = 'charSelect';
           }
         }
-        if (this.input.consume('pause')) {
+        if (this.input.drain('pause')) {
           this.storyPage = 0;
           this.state = 'charSelect';
         }
@@ -403,16 +404,17 @@ export class Game implements GameCtx {
             this.audio.pickup();
           }
         }
-        if (this.input.consume('confirm')) {
+        if (this.input.drain('confirm')) {
           this.audio.unlock();
+          this.audio.pickup();
           this.startRun();
         }
-        if (this.input.consume('down')) {
+        if (this.input.drain('down')) {
           this.state = 'instructions';
         }
         break;
       case 'instructions':
-        if (this.input.consume('confirm') || this.input.consume('pause')) {
+        if (this.input.drain('confirm') || this.input.drain('pause')) {
           this.state = 'charSelect';
         }
         break;
@@ -420,26 +422,26 @@ export class Game implements GameCtx {
         this.updatePlaying(dt);
         break;
       case 'paused':
-        if (this.input.consume('pause')) this.state = 'playing';
+        if (this.input.drain('pause')) this.state = 'playing';
         break;
       case 'gameOver':
       case 'victory':
-        if (this.input.consume('confirm')) this.state = 'ranking';
+        if (this.input.drain('confirm')) this.state = 'ranking';
         break;
       case 'ranking':
-        if (this.input.consume('confirm')) this.state = 'title';
+        if (this.input.drain('confirm')) this.state = 'title';
         break;
     }
 
     // silencio global (tecla M)
-    if (this.input.consume('mute')) {
+    if (this.input.drain('mute')) {
       this.audio.unlock();
       this.audio.setMuted(!this.audio.isMuted());
     }
   }
 
   private updatePlaying(dt: number): void {
-    if (this.input.consume('pause')) {
+    if (this.input.drain('pause')) {
       this.state = 'paused';
       return;
     }

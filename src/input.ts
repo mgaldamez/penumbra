@@ -102,7 +102,8 @@ export class InputManager {
   }
 
   endFrame(): void {
-    // 'pressed' se mantiene para compatibilidad; 'justPressed' es lo que se consume.
+    // limpia los eventos de borde del frame (justPressed y cola de drenado)
     this.justPressed.clear();
+    this.queue.length = 0;
   }
 }
