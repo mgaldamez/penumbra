@@ -193,7 +193,7 @@ export class Level {
 
 export const LEVEL1: LevelSpec = {
   id: 1,
-  name: 'El Cementerio del Yermo',
+  name: 'El Panteón de la Mara',
   theme: 'cemetery',
   width: 130,
   groundRow: 15,
@@ -273,7 +273,7 @@ export const LEVEL1: LevelSpec = {
 
 export const LEVEL2: LevelSpec = {
   id: 2,
-  name: 'La Ciudad en Ruinas',
+  name: 'La Colonia en Ruinas',
   theme: 'city',
   width: 130,
   groundRow: 15,

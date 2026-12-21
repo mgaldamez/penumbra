@@ -7,9 +7,11 @@ export type Action =
   | 'down'
   | 'jump'
   | 'shoot'
+  | 'dash'
   | 'pause'
   | 'confirm'
-  | 'mute';
+  | 'mute'
+  | 'help';
 
 const KEYMAP: Record<string, Action> = {
   ArrowLeft: 'left',
@@ -25,7 +27,12 @@ const KEYMAP: Record<string, Action> = {
   KeyX: 'shoot',
   KeyJ: 'shoot',
   KeyK: 'shoot',
+  ShiftLeft: 'dash',
+  ShiftRight: 'dash',
+  KeyC: 'dash',
   KeyM: 'mute',
+  F1: 'help',
+  KeyH: 'help',
   Enter: 'confirm',
   KeyP: 'pause',
   Escape: 'pause',

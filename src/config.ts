@@ -48,7 +48,7 @@ export interface WeaponDef {
 export const WEAPONS: Record<WeaponType, WeaponDef> = {
   normal: {
     id: 'normal',
-    name: 'Fuego de Reliquia',
+    name: 'El Cuete',
     cooldown: 160,
     damage: 12,
     speed: 420,
@@ -57,7 +57,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
   },
   spread: {
     id: 'spread',
-    name: 'Esparcidor',
+    name: 'La Regadera',
     cooldown: 260,
     damage: 9,
     speed: 360,
@@ -66,7 +66,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
   },
   laser: {
     id: 'laser',
-    name: 'Lanza de Lumen',
+    name: 'El Rayo',
     cooldown: 120,
     damage: 18,
     speed: 720,
@@ -75,7 +75,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
   },
   flame: {
     id: 'flame',
-    name: 'Aliento de Dragón',
+    name: 'El Chamusco',
     cooldown: 60,
     damage: 6,
     speed: 200,
@@ -84,7 +84,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
   },
   rocket: {
     id: 'rocket',
-    name: 'Juicio de Roca',
+    name: 'La Cuetona',
     cooldown: 600,
     damage: 40,
     speed: 260,
@@ -96,7 +96,7 @@ export const WEAPONS: Record<WeaponType, WeaponDef> = {
 export const WEAPON_ORDER: WeaponType[] = ['normal', 'spread', 'laser', 'flame', 'rocket'];
 
 // ---- Personajes ----
-export type CharacterId = 'corvo' | 'sable' | 'thorn';
+export type CharacterId = 'nayib' | 'bicha' | 'chero';
 
 export interface CharacterDef {
   id: CharacterId;
@@ -117,49 +117,49 @@ export interface CharacterDef {
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
-  corvo: {
-    id: 'corvo',
-    name: 'CORVO',
-    title: 'El Exorcista',
+  nayib: {
+    id: 'nayib',
+    name: 'NAYIB',
+    title: 'El Comandante',
     hp: 100,
     speed: 140,
     jump: 420,
     damageMult: 1.0,
     cooldownMult: 0.8,
     projectileScale: 1.0,
-    desc: 'Equilibrado. Recarga más rápido.',
-    coat: '#2a3a5c',
+    desc: 'El mero mero. Recarga más rápido.',
+    coat: '#22304a',
     trim: '#c8d4e8',
     skin: '#e0b890',
     hair: '#141822',
   },
-  sable: {
-    id: 'sable',
-    name: 'SABLE',
-    title: 'La Berserker',
+  bicha: {
+    id: 'bicha',
+    name: 'LA BICHA',
+    title: 'La Cipota',
     hp: 80,
     speed: 178,
     jump: 470,
     damageMult: 1.0,
     cooldownMult: 0.85,
     projectileScale: 1.0,
-    desc: 'Veloz y ágil. Salta alto, resiste menos.',
+    desc: 'Más rápida que el Pum. Resiste menos.',
     coat: '#8f1f2a',
     trim: '#2a0d12',
     skin: '#e0b890',
     hair: '#3a0d14',
   },
-  thorn: {
-    id: 'thorn',
-    name: 'THORN',
-    title: 'El Coloso',
+  chero: {
+    id: 'chero',
+    name: 'EL CHERO',
+    title: 'El Broder',
     hp: 145,
     speed: 106,
     jump: 360,
     damageMult: 1.4,
     cooldownMult: 1.0,
     projectileScale: 1.5,
-    desc: 'Lento pero tanque. Golpea más fuerte.',
+    desc: 'El broder de fierro. Golpea duro.',
     coat: '#3f522a',
     trim: '#9aa06a',
     skin: '#c89670',
@@ -167,7 +167,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   },
 };
 
-export const CHARACTER_ORDER: CharacterId[] = ['corvo', 'sable', 'thorn'];
+export const CHARACTER_ORDER: CharacterId[] = ['nayib', 'bicha', 'chero'];
 
 // ---- Enemigos ----
 export type EnemyKind =

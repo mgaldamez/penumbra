@@ -13,6 +13,9 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - S7 — "Pantalla de inicio, selector de personajes, instrucciones y controles, HUD con vidas/arma/puntuación/nivel, menú de pausa, pantalla de Game Over, pantalla de victoria, ranking local de puntuaciones."
 - S8 — "Música de estilo retro, efectos de sonido para disparos/explosiones/saltos/daño, música especial para jefes, posibilidad de silenciar."
 - S9 — Identidad original "PENUMBRA" (fantasía oscura): 3 cazadores — CORVO (Exorcista, equilibrado, recarga rápida), SABLE (Berserker, veloz, salto alto, menos vida, ráfaga densa), THORN (Coloso, lento, tanque, más daño). Prohibido copiar personajes/mapas/música de otros juegos.
+- S10 — (usuario) "Metele jerga salvadoreña, personajes, palabras y demás. Por ejemplo un personaje llamado Nayib como el presidente. Mejora los personajes." → 3 cazadores salvadoreños: NAYIB (El Comandante, equilibrado), LA BICHA (La Cipota, rápida), EL CHERO (El Broder, tanque). Armas: El Cuete, La Regadera, El Rayo, El Chamusco, La Cuetona. Potenciadores: El Pum (velocidad), La Coraza (escudo), Pupusa (vida). Niveles: El Panteón de la Mara, La Colonia en Ruinas. Jefes (folklore): El Cadejo, La Siguanaba. Jerga en UI ("¡Qué chivo!", "¡Qué ondas!", "puchica", "chero", "cipote").
+- S11 — (usuario) "Mejora los movimientos también." → dash con i-frames, coyote time, jump buffering, salto de altura variable, animaciones más fluidas.
+- S12 — (usuario) "También ponele una ayuda para ver los comandos y teclas." → pantalla/overlay de ayuda con todos los comandos y teclas, accesible en cualquier momento (tecla F1/H), que vuelva al estado anterior al cerrar.
 
 ## Tasks
 
@@ -28,6 +31,10 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - T10 (S7) UI: inicio, selector, instrucciones, HUD, pausa, game over, victoria, ranking local (localStorage). Commit: ui.
 - T11 (S8) Audio Web Audio procedural: música retro, SFX, música de jefe, mute. Commit: audio.
 - T12 (S1) Pulido, balance, build de producción, verificación jugable en navegador. Commit: polish.
+- T13 (S10) Contenido salvadoreño: personajes, armas, niveles, jefes, jerga en UI + sprites de personajes. Route: subagent (writer).
+- T14 (S11) Movimiento: dash, coyote time, jump buffering, salto variable, animaciones. Route: subagent (writer).
+- T15 (S10,S11) Integración de ambos subagentes + verificación en navegador + commit. Route: parent.
+- T16 (S12) Ayuda de comandos/teclas accesible en todo momento (F1/H). Route: parent (post-subagentes).
 
 ## Log
 
@@ -35,3 +42,5 @@ Run & Gun 2D lateral retro (estilo Contra 90s), universo original de fantasía o
 - L2 — (usuario) "proponeme algo sencillo pero bonito"
 - L3 — Decisiones: alcance "Núcleo + 2 niveles"; tecnología "Vite + TypeScript"; gráficos "Pixel art procedural"; tema "Fantasía oscura" → PENUMBRA.
 - L4 — Primera versión completa y verificada en navegador (T1-T12): engine, 3 cazadores, 5 armas, 8 enemigos, 2 niveles con jefes, vidas/checkpoints, UI completa, audio retro. Bug corregido: respawn reseteaba vidas a 3.
+- L5 — (usuario) "metele jerga Salvadorena, personajes, palabras, y demas, por ejemplo un personaje llamado nayib como el presidente... mejora los personajes y los movimientos tambien. lanza subagentes pa que te ayuden."
+- L6 — (usuario) "tambien ponele una ayuda para ver los comandos y teclas"

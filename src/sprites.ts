@@ -137,27 +137,56 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
   const headY = crouched ? 2 : 0;
   const bodyTop = crouched ? 6 : 6;
   const legTop = crouched ? 10 : 16;
+  const isNayib = ch.id === 'nayib';
+  const isBicha = ch.id === 'bicha';
+  const isChero = ch.id === 'chero';
 
-  // sombra/outline sutil (contorno oscuro para legibilidad)
-  // cabeza
-  rect(g, 5, headY, 6, 5, skin);
-  // pelo
-  rect(g, 4, headY, 8, 2, hair);
-  rect(g, 4, headY + 1, 1, 2, hair);
-  rect(g, 11, headY + 1, 1, 2, hair);
-  // ojo
-  px(g, 8, headY + 2, '#14141a');
-  px(g, 9, headY + 2, '#14141a');
-  // boca / cicatriz
+  const headX = isChero ? 4 : 5;
+  const headW = isChero ? 8 : 6;
+  const torsoX = isChero ? 3 : 4;
+  const torsoW = isChero ? 10 : 8;
+  const shoulderW = isChero ? 3 : 2;
+  const shoulderLX = isChero ? 1 : 3;
+  const shoulderRX = isChero ? 12 : 11;
+
+  // head
+  rect(g, headX, headY, headW, 5, skin);
+  // hair
+  if (isChero) {
+    rect(g, 3, headY, 10, 2, hair);
+    rect(g, 3, headY + 1, 1, 2, hair);
+    rect(g, 12, headY + 1, 1, 2, hair);
+  } else {
+    rect(g, 4, headY, 8, 2, hair);
+    rect(g, 4, headY + 1, 1, 2, hair);
+    rect(g, 11, headY + 1, 1, 2, hair);
+  }
+  // long hair trailing behind LA BICHA
+  if (isBicha) {
+    rect(g, 3, headY + 1, 2, 8, hair);
+    rect(g, 2, headY + 5, 1, 4, hair);
+    rect(g, 4, headY + 6, 2, 3, hair);
+  }
+
+  // face: eyes / glasses / mouth
+  if (anim === 'death') {
+    px(g, 8, headY + 1, '#14141a'); px(g, 9, headY + 2, '#14141a');
+    px(g, 8, headY + 2, '#14141a'); px(g, 9, headY + 1, '#14141a');
+  } else if (isNayib) {
+    // dark sunglasses over the eyes
+    rect(g, 5, headY + 2, 6, 1, '#11131a');
+    px(g, 6, headY + 2, '#3a4a68');
+  } else if (isChero) {
+    px(g, 7, headY + 2, '#14141a');
+    px(g, 10, headY + 2, '#14141a');
+  } else {
+    px(g, 8, headY + 2, '#14141a');
+    px(g, 9, headY + 2, '#14141a');
+  }
   px(g, 8, headY + 4, '#14141a');
 
   if (anim === 'death') {
-    // X en los ojos, cuerpo caído
-    px(g, 8, headY + 1, '#14141a'); px(g, 9, headY + 2, '#14141a');
-    px(g, 8, headY + 2, '#14141a'); px(g, 9, headY + 1, '#14141a');
-    rect(g, 5, headY, 6, 5, skin);
-    rect(g, 4, headY, 8, 2, hair);
-    // torso tumbado
+    // fallen body
     rect(g, 3, 10, 12, 6, coat);
     rect(g, 3, 10, 12, 1, trim);
     rect(g, 4, 16, 4, 4, coat);
@@ -171,19 +200,25 @@ function drawPlayerBody(g: Ctx, ch: CharacterDef, anim: PlayerAnim, frame: numbe
 
   // torso
   if (crouched) {
-    rect(g, 4, bodyTop, 8, 6, coat);
-    rect(g, 4, bodyTop, 8, 1, trim);
-    rect(g, 5, bodyTop + 1, 2, 2, trim);
+    rect(g, torsoX, bodyTop, torsoW, 6, coat);
+    rect(g, torsoX, bodyTop, torsoW, 1, trim);
+    rect(g, torsoX + 1, bodyTop + 1, 2, 2, trim);
   } else {
-    rect(g, 4, bodyTop, 8, 10, coat);
-    rect(g, 4, bodyTop, 8, 1, trim);
-    rect(g, 4, bodyTop + 3, 8, 1, trim);
-    // hombrera
-    rect(g, 3, bodyTop + 1, 2, 3, trim);
-    rect(g, 11, bodyTop + 1, 2, 3, trim);
+    rect(g, torsoX, bodyTop, torsoW, 10, coat);
+    rect(g, torsoX, bodyTop, torsoW, 1, trim);
+    rect(g, torsoX, bodyTop + 3, torsoW, 1, trim);
+    // shoulder pads (wider for EL CHERO)
+    rect(g, shoulderLX, bodyTop + 1, shoulderW, 3, trim);
+    rect(g, shoulderRX, bodyTop + 1, shoulderW, 3, trim);
   }
 
-  // piernas
+  // long hair lock falling down the back of LA BICHA
+  if (isBicha && !crouched) {
+    rect(g, 3, bodyTop, 2, 5, hair);
+    rect(g, 2, bodyTop + 4, 1, 3, hair);
+  }
+
+  // legs
   const boot = '#1c1a24';
   if (anim === 'jump') {
     rect(g, 5, legTop, 3, 5, coat);
@@ -319,9 +354,9 @@ export function buildPickup(type: PickupType): HTMLCanvasElement {
       laser: 'L',
       flame: 'F',
       rocket: 'R',
-      speed: 'S',
-      shield: 'E',
-      life: 'V',
+      speed: 'P',
+      shield: 'C',
+      life: '♥',
     };
     const color: Record<string, string> = {
       normal: '#ffd27a',

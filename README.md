@@ -1,8 +1,12 @@
-# 🕯️ PENUMBRA — La última cacería
+# 🕯️ PENUMBRA: Operación Cadejo
 
-Run & Gun 2D de desplazamiento lateral, estilo los clásicos de los 90 (tipo Contra), con universo original de **fantasía oscura** y pixel art 16-bit **procedural** (100% dibujado por código).
+Run & Gun 2D de desplazamiento lateral, estilo los clásicos de los 90 (tipo Contra), con universo original de **fantasía oscura salvadoreña** y pixel art 16-bit **procedural** (100% dibujado por código).
 
 > Una grieta de sombras (el **Yermo**) corrompió el reino de **Velmarch**. Tres cazadores de la **Orden del Alba Muerta** cruzan tierras malditas para cerrar la **Grieta del Sol Negro**.
+
+## 🐕 La leyenda
+
+El **Cadejo** es un perro sobrenatural del folklore centroamericano. Hay dos: el **blanco**, que protege a quien va de madrugada, y el **negro**, que corrompe y persigue. En el juego, el **Cadejo Negro** abrió la **Grieta del Sol Negro** y desató el Yermo; la **Operación Cadejo** es la misión de los 3 cazadores para cazarlo y cerrar la grieta.
 
 ## 🎮 Cómo jugar
 
@@ -24,32 +28,34 @@ Jugable directo desde el navegador. Sin dependencias de runtime externas.
 | Agacharse | ↓ / S |
 | Apuntar arriba | ↑ / W |
 | Disparar | X / J / K |
+| Dash (esquiva) | Shift / C |
 | Pausa | P / Esc |
 | Silenciar | M |
+| Ayuda | F1 / H |
 | Confirmar (menús) | Enter |
 
 ## 🧙 Los cazadores
 
 | Personaje | Clase | Pasiva |
 |---|---|---|
-| **CORVO** | El Exorcista | Equilibrado, recarga más rápido |
-| **SABLE** | La Berserker | Veloz, salta más alto, resiste menos |
-| **THORN** | El Coloso | Lento pero tanque, golpea más fuerte |
+| **NAYIB** | El Comandante | El mero mero. Recarga más rápido |
+| **LA BICHA** | La Cipota | Más rápida que el Pum. Resiste menos |
+| **EL CHERO** | El Broder | El broder de fierro. Golpea duro |
 
 ## 🔫 Armas
 
-1. **Fuego de Reliquia** — disparo convencional
-2. **Esparcidor** — disparo múltiple (abanico)
-3. **Lanza de Lumen** — láser perforante
-4. **Aliento de Dragón** — lanzallamas
-5. **Juicio de Roca** — lanzacohetes (daño en área)
+1. **El Cuete** — disparo convencional
+2. **La Regadera** — disparo múltiple (abanico)
+3. **El Rayo** — láser perforante
+4. **El Chamusco** — lanzallamas
+5. **La Cuetona** — lanzacohetes (daño en área)
 
-Potenciadores: **velocidad**, **protección** (escudo) y **vida extra**.
+Potenciadores: **El Pum** (velocidad), **La Coraza** (escudo) y **Pupusa** (vida extra).
 
 ## 🗺️ Niveles
 
-1. **El Cementerio del Yermo** — selva/cementerio oscuro, introducción y combate
-2. **La Ciudad en Ruinas** — ciudad destruida, enemigos desde edificios
+1. **El Panteón de la Mara** — cementerio oscuro, jefe: **El Cadejo**
+2. **La Colonia en Ruinas** — ciudad destruida, jefe: **La Siguanaba**
 
 Cada nivel tiene checkpoints, enemigos (8 tipos: terrestres, voladores y a distancia) y un **jefe** con patrones de ataque por fases.
 
@@ -60,6 +66,13 @@ Cada nivel tiene checkpoints, enemigos (8 tipos: terrestres, voladores y a dista
 - **Web Audio API** para música y SFX procedimentales (sin assets)
 - Sprites **procedurales** (dibujados por código, sin recursos copiados)
 - Ranking local en `localStorage`
+
+## 🤖 Herramientas de IA utilizadas
+
+- **gentle-ai** (orquestación con subagentes y Organic Driven Development)
+- **DeepSeek V4 Pro (latest)** — agente principal / orquestador
+- **DeepSeek V4.1 Flash** — subagentes de escritura (writers)
+- Entorno: **gentle-shell-gpui**
 
 ## 🧭 Arquitectura
 

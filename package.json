@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "PENUMBRA — Run & Gun retro de fantasía oscura (game jam)",
+  "description": "PENUMBRA: Operación Cadejo — Run & Gun retro de fantasía oscura (game jam)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

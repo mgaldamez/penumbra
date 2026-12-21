@@ -14,7 +14,8 @@ type GameState =
   | 'paused'
   | 'gameOver'
   | 'victory'
-  | 'ranking';
+  | 'ranking'
+  | 'help';
 
 interface RankEntry {
   score: number;
@@ -39,10 +40,11 @@ export class Game implements GameCtx {
 
   // --- estado ---
   state: GameState = 'title';
+  private returnState: GameState = 'title';
   player: Player;
   score = 0;
   levelIndex = 0;
-  selectedChar: CharacterId = 'corvo';
+  selectedChar: CharacterId = 'nayib';
   private bossSpawned = false;
   private respawnPoint = { x: 0, y: 0 };
   private levelClearT = 0;
@@ -64,7 +66,7 @@ export class Game implements GameCtx {
     this.input = new InputManager();
     this.audio = new AudioManager();
     this.level = new Level(LEVELS[0]);
-    this.player = new Player('corvo', { x: 0, y: 0 });
+    this.player = new Player('nayib', { x: 0, y: 0 });
     this.respawnPoint = { ...LEVELS[0].spawn };
     window.addEventListener('keydown', () => this.audio.unlock(), { once: true });
     this.audio.startMusic('menu');
@@ -86,9 +88,9 @@ export class Game implements GameCtx {
   addPickup(type: string): void {
     if ((WEAPONS as Record<string, unknown>)[type]) {
       this.toastText = WEAPONS[type as WeaponType].name + '!';
-    } else if (type === 'life') this.toastText = '+1 VIDA';
-    else if (type === 'speed') this.toastText = 'VELOCIDAD!';
-    else if (type === 'shield') this.toastText = 'PROTECCIÓN!';
+    } else if (type === 'life') this.toastText = '¡Pupusa! +1 vida';
+    else if (type === 'speed') this.toastText = '¡El Pum!';
+    else if (type === 'shield') this.toastText = '¡La Coraza!';
     this.toastT = 1.6;
   }
   shake(amount: number): void {
@@ -178,6 +180,20 @@ export class Game implements GameCtx {
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.shakeT = Math.max(0, this.shakeT - dt * 60);
 
+    // help overlay toggles from any state and pauses gameplay
+    const wasHelp = this.state === 'help';
+    if (this.input.consume('help')) {
+      if (wasHelp) {
+        this.state = this.returnState;
+      } else {
+        this.returnState = this.state;
+        this.state = 'help';
+      }
+    }
+    if (this.state === 'help' && (this.input.consume('pause') || this.input.consume('confirm'))) {
+      this.state = this.returnState;
+    }
+
     switch (this.state) {
       case 'title':
         if (this.input.consume('confirm')) {
@@ -244,7 +260,7 @@ export class Game implements GameCtx {
     for (const cp of this.level.spec.checkpoints) {
       if (this.player.x >= cp.x && this.respawnPoint.x < cp.x) {
         this.respawnPoint = { ...cp };
-        this.toastText = 'CHECKPOINT';
+        this.toastText = 'Checkpoint: ya estás a salvo, chero.';
         this.toastT = 1.4;
         this.audio.pickup();
       }
@@ -298,7 +314,7 @@ export class Game implements GameCtx {
   private spawnBoss(): void {
     this.bossSpawned = true;
     const spec = this.level.spec;
-    const name = spec.id === 1 ? 'EL COLOSO CAÍDO' : 'EL VIGÍA DE CENIZA';
+    const name = spec.id === 1 ? 'EL CADEJO' : 'LA SIGUANABA';
     const hp = 260 + spec.id * 80;
     this.boss = new Boss(spec.bossX * TILE, spec.groundRow * TILE - 36, spec.theme, name, hp);
     this.toastText = '¡JEFE! ' + name;
@@ -382,6 +398,9 @@ export class Game implements GameCtx {
         break;
       case 'ranking':
         this.drawRanking();
+        break;
+      case 'help':
+        this.drawHelp();
         break;
     }
     g.restore();
@@ -545,7 +564,10 @@ export class Game implements GameCtx {
     g.fillText('PENUMBRA', VIEW_W / 2, 110);
     g.fillStyle = '#ffb347';
     g.font = 'bold 11px monospace';
-    g.fillText('— LA ÚLTIMA CACERÍA —', VIEW_W / 2, 140);
+    g.fillText('— OPERACIÓN CADEJO —', VIEW_W / 2, 140);
+    g.fillStyle = '#8a8a98';
+    g.font = '8px monospace';
+    g.fillText('Cazá al Cadejo Negro y cerrá la Grieta del Sol Negro.', VIEW_W / 2, 156);
     // siluetas
     g.fillStyle = '#0e0a18';
     for (let i = 0; i < 12; i++) {
@@ -555,7 +577,7 @@ export class Game implements GameCtx {
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
       g.fillStyle = '#e8e0d0';
       g.font = '11px monospace';
-      g.fillText('PRESIONA ENTER PARA EMPEZAR', VIEW_W / 2, VIEW_H - 30);
+      g.fillText('PRESIONÁ ENTER, ¡QUÉ ONDAS!', VIEW_W / 2, VIEW_H - 30);
     }
     g.textAlign = 'left';
   }
@@ -609,7 +631,8 @@ export class Game implements GameCtx {
     g.textAlign = 'center';
     g.fillStyle = '#ffb347';
     g.font = 'bold 14px monospace';
-    g.fillText('CONTROLES', VIEW_W / 2, 16);
+    g.font = 'bold 11px monospace';
+    g.fillText('¡Qué ondas, chero! Estos son los controles:', VIEW_W / 2, 14);
     g.textAlign = 'left';
     g.fillStyle = '#e8e0d0';
     g.font = '10px monospace';
@@ -619,18 +642,66 @@ export class Game implements GameCtx {
       '↓ / S ............ agacharse',
       '↑ / W ............ apuntar arriba',
       'X / J / K ........ disparar',
+      'SHIFT / C ........ dash (esquiva)',
       'P / ESC .......... pausa',
       'M ................ silenciar sonido',
+      'F1 / H ........... ayuda',
       '',
       '5 ARMAS: recógelas en el camino.',
       'ESCUDO absorbe un golpe. VELOCIDAD corre más.',
       '3 VIDAS. No caigas a los pozos.',
     ];
-    lines.forEach((ln, i) => g.fillText(ln, 40, 40 + i * 14));
+    lines.forEach((ln, i) => g.fillText(ln, 40, 38 + i * 14));
     g.textAlign = 'center';
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
       g.fillStyle = '#e8e0d0';
       g.fillText('ENTER para volver', VIEW_W / 2, VIEW_H - 14);
+    }
+    g.textAlign = 'left';
+  }
+
+  private drawHelp(): void {
+    const g = this.g;
+    g.fillStyle = 'rgba(6,5,10,0.9)';
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 14px monospace';
+    g.fillText('¡QUÉ ONDAS, CHERO!', VIEW_W / 2, 16);
+
+    g.textAlign = 'left';
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 10px monospace';
+    g.fillText('CONTROLES', 32, 38);
+    g.fillStyle = '#e8e0d0';
+    g.font = '10px monospace';
+    const controls = [
+      '← → / A D ..... moverse',
+      'ESPACIO / Z .... saltar',
+      '↓ / S .......... agacharse',
+      '↑ / W .......... apuntar arriba',
+      'X / J / K ...... disparar',
+      'SHIFT / C ...... dash (esquiva)',
+      'P / ESC ........ pausa',
+      'M .............. silenciar',
+      'F1 / H ......... esta ayuda',
+    ];
+    controls.forEach((ln, i) => g.fillText(ln, 32, 52 + i * 12));
+
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 10px monospace';
+    g.fillText('LA LEYENDA', 32, 170);
+    g.fillStyle = '#e8e0d0';
+    g.font = '9px monospace';
+    g.fillText('El Cadejo Negro abrió la Grieta del Sol Negro y desató el Yermo.', 24, 186);
+    g.fillText('La Operación Cadejo: cazalo y cerrá la grieta.', 24, 200);
+    g.fillText('— El Cadejo blanco te guía, chero.', 24, 214);
+
+    g.textAlign = 'center';
+    if (Math.floor(this.blinkT * 2) % 2 === 0) {
+      g.fillStyle = '#e8e0d0';
+      g.font = '10px monospace';
+      g.fillText('F1 / H o ENTER para volver', VIEW_W / 2, VIEW_H - 14);
     }
     g.textAlign = 'left';
   }
@@ -642,7 +713,7 @@ export class Game implements GameCtx {
     g.textAlign = 'center';
     g.fillStyle = '#e8e0d0';
     g.font = 'bold 18px monospace';
-    g.fillText('PAUSA', VIEW_W / 2, VIEW_H / 2 - 30);
+    g.fillText('PUCHICA, PAUSA.', VIEW_W / 2, VIEW_H / 2 - 30);
     g.font = '10px monospace';
     g.fillText('P / ESC para continuar', VIEW_W / 2, VIEW_H / 2);
     g.fillText('M para ' + (this.audio.isMuted() ? 'activar sonido' : 'silenciar'), VIEW_W / 2, VIEW_H / 2 + 14);
@@ -655,12 +726,12 @@ export class Game implements GameCtx {
     g.fillRect(0, 0, VIEW_W, VIEW_H);
     g.textAlign = 'center';
     g.fillStyle = '#d0283a';
-    g.font = 'bold 26px monospace';
-    g.fillText('GAME OVER', VIEW_W / 2, VIEW_H / 2 - 30);
+    g.font = 'bold 22px monospace';
+    g.fillText('¡TE PISARON, CIPOTE!', VIEW_W / 2, VIEW_H / 2 - 30);
     g.fillStyle = '#e8e0d0';
     g.font = '11px monospace';
     g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2);
-    g.fillText('Las tres vidas se apagaron...', VIEW_W / 2, VIEW_H / 2 + 16);
+    g.fillText('Perdiste los tres corazones...', VIEW_W / 2, VIEW_H / 2 + 16);
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
       g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 40);
     }
@@ -674,11 +745,11 @@ export class Game implements GameCtx {
     g.textAlign = 'center';
     g.fillStyle = '#ffb347';
     g.font = 'bold 24px monospace';
-    g.fillText('¡VICTORIA!', VIEW_W / 2, VIEW_H / 2 - 40);
+    g.fillText('¡QUÉ CHIVO!', VIEW_W / 2, VIEW_H / 2 - 40);
     g.fillStyle = '#e8e0d0';
     g.font = '11px monospace';
     g.fillText('Cerraste la Grieta del Sol Negro.', VIEW_W / 2, VIEW_H / 2 - 14);
-    g.fillText('El Yermo retrocede... por ahora.', VIEW_W / 2, VIEW_H / 2);
+    g.fillText("El Yermo se echa pa' atrás... por ahora.", VIEW_W / 2, VIEW_H / 2);
     g.fillText('PUNTOS: ' + this.score, VIEW_W / 2, VIEW_H / 2 + 20);
     if (Math.floor(this.blinkT * 2) % 2 === 0) {
       g.fillText('ENTER para ver el ranking', VIEW_W / 2, VIEW_H / 2 + 48);

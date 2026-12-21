@@ -31,6 +31,16 @@ import {
   TileTheme,
 } from './sprites';
 
+// Movement tuning constants (local player feel; see S11).
+const DASH_SPEED = 350;
+const DASH_DURATION = 0.15;
+const DASH_IFRAMES = 0.25;
+const DASH_COOLDOWN = 0.5;
+const COYOTE_TIME = 0.1;
+const JUMP_BUFFER_TIME = 0.12;
+const JUMP_CUT_MULT = 0.4;
+const RUN_CYCLE_BASE = 0.1;
+
 let NEXT_ID = 1;
 function nextId(): number {
   return NEXT_ID++;
@@ -361,6 +371,13 @@ export class Player implements Body {
   aimDy = 0;
   sprites: PlayerSprites;
   fireFlash = 0;
+  private dashT = 0;
+  private dashCooldownT = 0;
+  private dashDir: 1 | -1 = 1;
+  private coyoteT = 0;
+  private jumpBufferT = 0;
+  private jumping = false;
+  private baseAnim: PlayerAnim = 'idle';
 
   constructor(charId: CharacterId, spawn: Vec2) {
     this.char = CHARACTERS[charId];
@@ -422,6 +439,8 @@ export class Player implements Body {
     this.speedT = Math.max(0, this.speedT - dt);
     this.shieldT = Math.max(0, this.shieldT - dt);
     this.fireFlash = Math.max(0, this.fireFlash - dt);
+    this.dashT = Math.max(0, this.dashT - dt);
+    this.dashCooldownT = Math.max(0, this.dashCooldownT - dt);
 
     if (this.dead) {
       this.deathT -= dt;
@@ -429,24 +448,87 @@ export class Player implements Body {
       return;
     }
 
-    // agacharse (en suelo)
+    // Coyote time: refresh while grounded, then count down after leaving a ledge.
+    if (this.onGround) this.coyoteT = COYOTE_TIME;
+    else this.coyoteT = Math.max(0, this.coyoteT - dt);
+    this.jumpBufferT = Math.max(0, this.jumpBufferT - dt);
+
+    // Crouch (only on the ground)
     this.crouching = inp.isDown('down') && this.onGround;
 
-    // movimiento horizontal
+    // Horizontal movement
     let moveX = 0;
     if (inp.isDown('left')) moveX -= 1;
     if (inp.isDown('right')) moveX += 1;
     const speed = this.char.speed * this.speedMult * (this.crouching ? 0.4 : 1);
-    this.vx = moveX * speed;
-    if (moveX !== 0) this.facing = moveX > 0 ? 1 : -1;
 
-    // salto
-    if (inp.consume('jump') && this.onGround) {
+    // Dash: short horizontal burst with i-frames and a cooldown.
+    if (inp.consume('dash') && this.dashCooldownT <= 0) {
+      this.dashDir = moveX !== 0 ? (moveX > 0 ? 1 : -1) : this.facing;
+      this.dashT = DASH_DURATION;
+      this.dashCooldownT = DASH_COOLDOWN;
+      this.invulnT = Math.max(this.invulnT, DASH_IFRAMES);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 20 + Math.random() * 50;
+        ctx.addParticle(
+          new Particle(
+            this.cx,
+            this.cy,
+            Math.cos(a) * sp - this.dashDir * 40,
+            Math.sin(a) * sp,
+            0.22,
+            this.char.trim,
+            2,
+          ),
+        );
+      }
+    }
+
+    if (this.dashT > 0) {
+      this.facing = this.dashDir;
+      this.vx = this.dashDir * DASH_SPEED;
+      // Particle trail behind the dash.
+      ctx.addParticle(
+        new Particle(
+          this.cx - this.dashDir * 4,
+          this.y + this.h * 0.65 + (Math.random() - 0.5) * 6,
+          -this.dashDir * (25 + Math.random() * 35),
+          (Math.random() - 0.5) * 25,
+          0.2,
+          this.char.trim,
+          1,
+        ),
+      );
+    } else {
+      this.vx = moveX * speed;
+      if (moveX !== 0) this.facing = moveX > 0 ? 1 : -1;
+    }
+
+    // Jump buffering + coyote time
+    if (inp.consume('jump')) {
+      this.jumpBufferT = JUMP_BUFFER_TIME;
+    }
+    if (this.jumpBufferT > 0 && (this.onGround || this.coyoteT > 0)) {
       this.vy = -this.char.jump;
       this.onGround = false;
+      this.coyoteT = 0;
+      this.jumpBufferT = 0;
+      this.jumping = true;
       ctx.audio.jump();
     }
-    // soltar plataforma con abajo + salto
+
+    // Variable jump height: releasing jump before the apex cuts upward speed.
+    if (this.jumping) {
+      if (this.vy >= 0) {
+        this.jumping = false;
+      } else if (!inp.isDown('jump')) {
+        this.vy *= JUMP_CUT_MULT;
+        this.jumping = false;
+      }
+    }
+
+    // Drop through platforms with down + jump
     const dropThrough = inp.isDown('down') && this.onGround && inp.isDown('jump');
 
     // resolver dirección de apuntado
@@ -469,16 +551,31 @@ export class Player implements Body {
       this.shoot(ctx);
     }
 
-    // animación
-    if (this.crouching) this.anim = 'crouch';
-    else if (!this.onGround) this.anim = 'jump';
-    else if (moveX !== 0) this.anim = 'run';
-    else this.anim = 'idle';
-    this.animT += dt;
-    if (this.anim === 'run' && this.animT > 0.09) {
+    // Animation state and smooth run cycle
+    let nextAnim: PlayerAnim;
+    if (this.crouching) nextAnim = 'crouch';
+    else if (!this.onGround) nextAnim = 'jump';
+    else if (moveX !== 0) nextAnim = 'run';
+    else nextAnim = 'idle';
+
+    if (nextAnim !== this.baseAnim) {
+      this.baseAnim = nextAnim;
       this.animT = 0;
-      this.runFrame = (this.runFrame + 1) % 2;
+      if (nextAnim === 'run') this.runFrame = 0;
     }
+    this.anim = nextAnim;
+    this.animT += dt;
+
+    if (this.anim === 'run') {
+      // Advance the run cycle based on actual horizontal speed, preserving phase.
+      const speedRatio = clamp(Math.abs(this.vx) / (this.char.speed * this.speedMult), 0, 1.4);
+      const frameInterval = RUN_CYCLE_BASE / Math.max(0.35, speedRatio);
+      while (this.animT >= frameInterval) {
+        this.animT -= frameInterval;
+        this.runFrame = (this.runFrame + 1) % 2;
+      }
+    }
+
     if (this.invulnT > 0 && Math.floor(this.invulnT * 12) % 2 === 0) {
       this.anim = 'hurt';
     }
