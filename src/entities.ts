@@ -630,7 +630,7 @@ export class Player implements Body {
     if (inp.isDown('right')) dx += 1;
     if (inp.isDown('left')) dx -= 1;
     if (inp.isDown('up')) dy -= 1;
-    if (inp.isDown('down') && !this.onGround) dy += 1;
+    if (inp.isDown('down')) dy += 1;
     if (dx === 0 && dy === 0) {
       dx = this.facing;
     }
