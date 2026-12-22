@@ -41,6 +41,7 @@ const DASH_COOLDOWN = 0.5;
 const COYOTE_TIME = 0.1;
 const JUMP_BUFFER_TIME = 0.12;
 const JUMP_CUT_MULT = 0.4;
+const JUMP_MIN_HOLD = 0.12; // tiempo mínimo de salto completo antes de poder cortarlo
 const RUN_CYCLE_BASE = 0.08; // seconds per run frame at full speed
 
 let NEXT_ID = 1;
@@ -440,6 +441,7 @@ export class Player implements Body {
   private dashDir: 1 | -1 = 1;
   private coyoteT = 0;
   private jumpBufferT = 0;
+  private jumpCutT = 0;
   private doubleJumpUsed = false;
   private jumping = false;
   private baseAnim: PlayerAnim = 'idle';
@@ -588,6 +590,7 @@ export class Player implements Body {
         this.vy = -this.char.jump * 0.85;
         this.doubleJumpUsed = true;
         this.jumping = true;
+        this.jumpCutT = JUMP_MIN_HOLD;
         this.jumpBufferT = 0;
         ctx.audio.jump();
         for (let i = 0; i < 5; i++) {
@@ -603,14 +606,16 @@ export class Player implements Body {
       this.coyoteT = 0;
       this.jumpBufferT = 0;
       this.jumping = true;
+      this.jumpCutT = JUMP_MIN_HOLD;
       ctx.audio.jump();
     }
 
     // Variable jump height: releasing jump before the apex cuts upward speed.
     if (this.jumping) {
+      this.jumpCutT = Math.max(0, this.jumpCutT - dt);
       if (this.vy >= 0) {
         this.jumping = false;
-      } else if (!inp.isDown('jump')) {
+      } else if (this.jumpCutT <= 0 && !inp.isDown('jump')) {
         this.vy *= JUMP_CUT_MULT;
         this.jumping = false;
       }
