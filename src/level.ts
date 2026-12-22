@@ -139,10 +139,10 @@ export class Level {
   }
 
   // detecta si hay plataforma de un solo sentido justo debajo del rect (para aterrizar)
-  groundTopY(rect: { x: number; y: number; w: number; h: number }): number | null {
+  groundTopY(rect: { x: number; y: number; w: number; h: number }, centerOnly = false): number | null {
     // devuelve la superficie más alta bajo el rect que soporte al jugador cayendo
-    const x0 = Math.floor(rect.x / TILE);
-    const x1 = Math.floor((rect.x + rect.w - 1) / TILE);
+    const x0 = centerOnly ? Math.floor((rect.x + rect.w / 2) / TILE) : Math.floor(rect.x / TILE);
+    const x1 = centerOnly ? x0 : Math.floor((rect.x + rect.w - 1) / TILE);
     let result: number | null = null;
     const feetY = rect.y + rect.h;
     const feetRow = Math.floor(feetY / TILE);
@@ -158,9 +158,9 @@ export class Level {
   }
 
   // superficie de plataforma unidireccional más alta bajo el rect
-  platformTopY(rect: { x: number; y: number; w: number; h: number }): number | null {
-    const x0 = Math.floor(rect.x / TILE);
-    const x1 = Math.floor((rect.x + rect.w - 1) / TILE);
+  platformTopY(rect: { x: number; y: number; w: number; h: number }, centerOnly = false): number | null {
+    const x0 = centerOnly ? Math.floor((rect.x + rect.w / 2) / TILE) : Math.floor(rect.x / TILE);
+    const x1 = centerOnly ? x0 : Math.floor((rect.x + rect.w - 1) / TILE);
     let result: number | null = null;
     const feetY = rect.y + rect.h;
     const feetRow = Math.floor(feetY / TILE);

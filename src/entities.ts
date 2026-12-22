@@ -95,7 +95,7 @@ export function moveEntity(
   e: Body,
   dt: number,
   level: Level,
-  opts?: { dropThrough?: boolean; noPlatform?: boolean; noGravity?: boolean },
+  opts?: { dropThrough?: boolean; noPlatform?: boolean; noGravity?: boolean; centerSupport?: boolean },
 ): void {
   const prevFeet = e.y + e.h;
 
@@ -120,17 +120,23 @@ export function moveEntity(
   const rY = { x: e.x, y: e.y, w: e.w, h: e.h };
   if (level.hitsSolid(rY)) {
     if (e.vy > 0) {
-      const top = level.groundTopY(rY);
-      if (top !== null) e.y = top - e.h;
-      e.vy = 0;
-      e.onGround = true;
+      const top = level.groundTopY(rY, opts?.centerSupport);
+      if (top !== null) {
+        e.y = top - e.h;
+        e.vy = 0;
+        e.onGround = true;
+      } else if (!opts?.centerSupport) {
+        e.vy = 0;
+        e.onGround = true;
+      }
+      // centerSupport && top === null: el centro no está sobre suelo firme -> sigue cayendo
     } else {
       const bottom = level.ceilingBottomY(rY);
       if (bottom !== null) e.y = bottom;
       e.vy = 0;
     }
   } else if (e.vy >= 0 && !opts?.noPlatform && !opts?.dropThrough) {
-    const top = level.platformTopY(rY);
+    const top = level.platformTopY(rY, opts?.centerSupport);
     if (top !== null && prevFeet <= top + 0.5) {
       e.y = top - e.h;
       e.vy = 0;
@@ -674,7 +680,7 @@ export class Player implements Body {
     }
 
     const prevFeet = this.y + this.h;
-    moveEntity(this, dt, ctx.level, { dropThrough });
+    moveEntity(this, dt, ctx.level, { dropThrough, centerSupport: true });
 
     this.resolveMovingPlatforms(prevFeet, dropThrough, ctx);
 
