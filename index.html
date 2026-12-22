@@ -130,6 +130,64 @@
         border-color: #ffb347;
         color: #ffd27a;
       }
+
+      /* ---- Pantalla de nombre de partida ---- */
+      #name-entry {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: rgba(6, 5, 10, 0.82);
+        font-family: 'Courier New', ui-monospace, monospace;
+        text-align: center;
+      }
+      #name-entry.active {
+        display: flex;
+      }
+      #name-entry h2 {
+        color: #ffb347;
+        font-size: clamp(16px, 3.6vmin, 26px);
+        letter-spacing: 2px;
+      }
+      #name-input {
+        width: min(70vw, 320px);
+        padding: 10px 14px;
+        font: bold clamp(18px, 4.4vmin, 28px) 'Courier New', ui-monospace, monospace;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        text-align: center;
+        color: #ffd27a;
+        background: #0d0a16;
+        border: 2px solid #e8e0d0;
+        border-radius: 6px;
+        outline: none;
+        user-select: text;
+        -webkit-user-select: text;
+        touch-action: auto;
+      }
+      #name-input:focus {
+        border-color: #ffb347;
+      }
+      #name-ok {
+        padding: 10px 26px;
+        font: bold clamp(14px, 3vmin, 20px) 'Courier New', ui-monospace, monospace;
+        color: #06050a;
+        background: #ffb347;
+        border: 2px solid #ffd27a;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      #name-ok:active {
+        background: #ffd27a;
+      }
+      #name-entry .hint {
+        color: #8a8a98;
+        font-size: clamp(10px, 2vmin, 13px);
+      }
       .tc-up {
         grid-area: up;
       }
@@ -181,6 +239,12 @@
       <div class="tc-cluster tc-right">
         <button class="tc-btn tc-shoot" data-action="confirm" type="button">OK</button>
       </div>
+    </div>
+    <div id="name-entry">
+      <h2>¿CÓMO TE LLAMÁS, CHERO?</h2>
+      <input id="name-input" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TU NOMBRE" />
+      <button id="name-ok" type="button">¡VAMOS!</button>
+      <p class="hint">Escribí tu nombre y tocá ¡VAMOS! (o Enter)</p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

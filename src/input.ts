@@ -79,6 +79,8 @@ export class InputManager {
 
   constructor() {
     window.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const a = KEYMAP[e.code];
       if (a) {
         if (!this.keyDown.has(a)) {
@@ -95,6 +97,8 @@ export class InputManager {
       }
     });
     window.addEventListener('keyup', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const a = KEYMAP[e.code];
       if (a) {
         this.keyDown.delete(a);

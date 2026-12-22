@@ -16,16 +16,19 @@ type GameState =
   | 'gameOver'
   | 'victory'
   | 'ranking'
-  | 'help';
+  | 'help'
+  | 'nameEntry';
 
 interface RankEntry {
   score: number;
+  name?: string;
   char: string;
   level: number;
   date: string;
 }
 
 const RANK_KEY = 'penumbra.ranking';
+const NAME_KEY = 'penumbra.playerName';
 const UNLOCK_KEY = 'penumbra.unlockedCadejo';
 const KONAMI_SEQ = [
   'ArrowUp',
@@ -130,6 +133,9 @@ export class Game implements GameCtx {
   private isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   private touchOverlay: HTMLElement | null = null;
   private menuOverlay: HTMLElement | null = null;
+  private nameOverlay: HTMLElement | null = null;
+  private nameInput: HTMLInputElement | null = null;
+  private playerName = '';
 
   constructor(private g: CanvasRenderingContext2D) {
     this.input = new InputManager();
@@ -175,6 +181,12 @@ export class Game implements GameCtx {
       }
     });
     this.audio.startMusic('menu');
+    try {
+      this.playerName = localStorage.getItem(NAME_KEY) ?? '';
+    } catch {
+      /* almacenamiento no disponible */
+    }
+    this.setupNameEntry();
     if (this.isTouch) {
       this.setupTouchOverlay();
       // Pedir pantalla completa al primer toque (gesto de usuario requerido).
@@ -209,6 +221,51 @@ export class Game implements GameCtx {
   // -------------------------------------------------------------------------
   // Touch controls (DOM overlay sobre el canvas)
   // -------------------------------------------------------------------------
+  private setupNameEntry(): void {
+    const overlay = document.getElementById('name-entry');
+    const input = document.getElementById('name-input') as HTMLInputElement | null;
+    const ok = document.getElementById('name-ok');
+    if (!overlay || !input) return;
+    this.nameOverlay = overlay;
+    this.nameInput = input;
+    input.value = this.playerName;
+    ok?.addEventListener('click', () => this.confirmName());
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.confirmName();
+      }
+    });
+  }
+
+  private openNameEntry(): void {
+    this.state = 'nameEntry';
+    if (this.nameOverlay) this.nameOverlay.classList.add('active');
+    if (this.nameInput) {
+      if (this.playerName) this.nameInput.value = this.playerName;
+      // enfocar tras un tick para que abra el teclado en móvil
+      window.setTimeout(() => this.nameInput?.focus(), 60);
+    }
+    this.audio.pickup();
+  }
+
+  private confirmName(): void {
+    if (this.state !== 'nameEntry') return;
+    const raw = this.nameInput?.value ?? '';
+    let clean = raw.trim().toUpperCase().slice(0, 10);
+    if (!clean) clean = 'CHERO';
+    this.playerName = clean;
+    try {
+      localStorage.setItem(NAME_KEY, clean);
+    } catch {
+      /* almacenamiento no disponible */
+    }
+    if (this.nameOverlay) this.nameOverlay.classList.remove('active');
+    this.nameInput?.blur();
+    this.audio.unlock();
+    this.startRun();
+  }
+
   private setupTouchOverlay(): void {
     const wire = (overlay: HTMLElement): void => {
       overlay.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((el) => {
@@ -390,6 +447,9 @@ export class Game implements GameCtx {
     if (this.menuOverlay) {
       this.menuOverlay.classList.toggle('active', this.state === 'title' || this.state === 'charSelect');
     }
+    if (this.nameOverlay) {
+      this.nameOverlay.classList.toggle('active', this.state === 'nameEntry');
+    }
     this.render();
     this.input.endFrame();
     requestAnimationFrame(this.loop);
@@ -482,7 +542,8 @@ export class Game implements GameCtx {
         if (this.input.drain('confirm')) {
           this.audio.unlock();
           this.audio.pickup();
-          this.startRun();
+          this.openNameEntry();
+          break;
         }
         if (this.input.drain('down')) {
           this.state = 'instructions';
@@ -629,6 +690,7 @@ export class Game implements GameCtx {
       const list = this.loadRanking();
       list.push({
         score: this.score,
+        name: this.playerName || 'CHERO',
         char: this.selectedChar,
         level: this.levelIndex + 1,
         date: new Date().toLocaleDateString(),
@@ -669,6 +731,7 @@ export class Game implements GameCtx {
         this.drawStory();
         break;
       case 'charSelect':
+      case 'nameEntry':
         this.drawCharSelect();
         break;
       case 'instructions':
@@ -1177,15 +1240,25 @@ export class Game implements GameCtx {
       g.font = '10px monospace';
       g.fillText('Aún no hay héroes registrados.', VIEW_W / 2, VIEW_H / 2);
     } else {
-      g.font = '10px monospace';
+      g.fillStyle = '#8a8a98';
+      g.font = '8px monospace';
+      g.fillText('N°', 14, 30);
+      g.fillText('NOMBRE', 40, 30);
+      g.fillText('PUNTOS', 132, 30);
+      g.fillText('CAZADOR', 210, 30);
+      g.fillText('NIVEL', 320, 30);
+      g.fillText('FECHA', 372, 30);
+      g.font = '9px monospace';
       for (let i = 0; i < Math.min(10, list.length); i++) {
         const e = list[i];
-        const y = 40 + i * 18;
+        const y = 48 + i * 16;
         g.fillStyle = i === 0 ? '#ffd27a' : '#e8e0d0';
-        g.fillText(`${i + 1}. ${String(e.score).padStart(6, '0')}`, 40, y);
-        g.fillText(e.char.toUpperCase(), 150, y);
-        g.fillText('N' + e.level, 230, y);
-        g.fillText(e.date, 280, y);
+        g.fillText(`${i + 1}.`, 14, y);
+        g.fillText((e.name || 'CHERO').padEnd(10).slice(0, 10), 40, y);
+        g.fillText(String(e.score).padStart(6, '0'), 132, y);
+        g.fillText(e.char.toUpperCase(), 210, y);
+        g.fillText('N' + e.level, 320, y);
+        g.fillText(e.date, 372, y);
       }
     }
     g.textAlign = 'center';
