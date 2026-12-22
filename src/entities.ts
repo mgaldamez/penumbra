@@ -440,6 +440,7 @@ export class Player implements Body {
   private dashDir: 1 | -1 = 1;
   private coyoteT = 0;
   private jumpBufferT = 0;
+  private doubleJumpUsed = false;
   private jumping = false;
   private baseAnim: PlayerAnim = 'idle';
 
@@ -579,9 +580,22 @@ export class Player implements Body {
       this.vx = 0;
     }
 
-    // Jump buffering + coyote time
+    // Jump buffering + coyote time + doble salto
+    if (this.onGround) this.doubleJumpUsed = false;
     if (inp.consume('jump')) {
-      this.jumpBufferT = JUMP_BUFFER_TIME;
+      if (!this.onGround && this.coyoteT <= 0 && !this.doubleJumpUsed) {
+        // Segundo salto en el aire
+        this.vy = -this.char.jump * 0.85;
+        this.doubleJumpUsed = true;
+        this.jumping = true;
+        this.jumpBufferT = 0;
+        ctx.audio.jump();
+        for (let i = 0; i < 5; i++) {
+          ctx.addParticle(new Particle(this.cx, this.y + this.h, (Math.random() - 0.5) * 90, 40 + Math.random() * 40, 0.25, '#e8e0d0', 1));
+        }
+      } else {
+        this.jumpBufferT = JUMP_BUFFER_TIME;
+      }
     }
     if (this.jumpBufferT > 0 && (this.onGround || this.coyoteT > 0)) {
       this.vy = -this.char.jump;
