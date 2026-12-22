@@ -59,8 +59,28 @@
         user-select: none;
         -webkit-user-select: none;
       }
-      #touch-controls.active {
+      #touch-controls.active,
+      #menu-controls.active {
         display: block;
+      }
+      #menu-controls {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        pointer-events: none;
+        --btn: clamp(54px, 11vmin, 86px);
+        --dpad: clamp(44px, 9vmin, 66px);
+        --gap: clamp(6px, 1.4vmin, 12px);
+        font-family: 'Courier New', ui-monospace, monospace;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #menu-controls .tc-right {
+        grid-template-columns: var(--btn);
+        grid-template-rows: var(--btn);
+        grid-template-areas: 'shoot';
       }
       .tc-cluster {
         position: absolute;
@@ -149,6 +169,17 @@
         <button class="tc-btn tc-shoot" data-action="shoot" type="button">DISPARAR</button>
         <button class="tc-btn tc-dash" data-action="dash" type="button">DASH</button>
         <button class="tc-btn tc-jump" data-action="jump" type="button">SALTAR</button>
+      </div>
+    </div>
+    <div id="menu-controls" aria-hidden="true">
+      <div class="tc-cluster tc-left">
+        <button class="tc-btn tc-up" data-action="up" type="button">▲</button>
+        <button class="tc-btn tc-leftbtn" data-action="left" type="button">◀</button>
+        <button class="tc-btn tc-down" data-action="down" type="button">▼</button>
+        <button class="tc-btn tc-rightbtn" data-action="right" type="button">▶</button>
+      </div>
+      <div class="tc-cluster tc-right">
+        <button class="tc-btn tc-shoot" data-action="confirm" type="button">OK</button>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

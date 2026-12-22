@@ -129,6 +129,7 @@ export class Game implements GameCtx {
   private readonly step = 1 / 60;
   private isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   private touchOverlay: HTMLElement | null = null;
+  private menuOverlay: HTMLElement | null = null;
 
   constructor(private g: CanvasRenderingContext2D) {
     this.input = new InputManager();
@@ -209,27 +210,36 @@ export class Game implements GameCtx {
   // Touch controls (DOM overlay sobre el canvas)
   // -------------------------------------------------------------------------
   private setupTouchOverlay(): void {
+    const wire = (overlay: HTMLElement): void => {
+      overlay.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((el) => {
+        const action = el.dataset.action as Action;
+        const press = (e: PointerEvent): void => {
+          e.preventDefault();
+          el.classList.add('pressed');
+          this.input.setTouch(action, true);
+        };
+        const release = (e: PointerEvent): void => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          this.input.setTouch(action, false);
+        };
+        el.addEventListener('pointerdown', press);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+        el.addEventListener('pointerleave', release);
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
+      });
+    };
     const overlay = document.getElementById('touch-controls');
-    if (!overlay) return;
-    this.touchOverlay = overlay;
-    overlay.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((el) => {
-      const action = el.dataset.action as Action;
-      const press = (e: PointerEvent): void => {
-        e.preventDefault();
-        el.classList.add('pressed');
-        this.input.setTouch(action, true);
-      };
-      const release = (e: PointerEvent): void => {
-        e.preventDefault();
-        el.classList.remove('pressed');
-        this.input.setTouch(action, false);
-      };
-      el.addEventListener('pointerdown', press);
-      el.addEventListener('pointerup', release);
-      el.addEventListener('pointercancel', release);
-      el.addEventListener('pointerleave', release);
-      el.addEventListener('contextmenu', (e) => e.preventDefault());
-    });
+    if (overlay) {
+      this.touchOverlay = overlay;
+      wire(overlay);
+    }
+    const menuOverlay = document.getElementById('menu-controls');
+    if (menuOverlay) {
+      this.menuOverlay = menuOverlay;
+      wire(menuOverlay);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -376,6 +386,9 @@ export class Game implements GameCtx {
     // Mostrar los controles táctiles solo mientras se juega.
     if (this.touchOverlay) {
       this.touchOverlay.classList.toggle('active', this.state === 'playing');
+    }
+    if (this.menuOverlay) {
+      this.menuOverlay.classList.toggle('active', this.state === 'title' || this.state === 'charSelect');
     }
     this.render();
     this.input.endFrame();
