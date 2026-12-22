@@ -1,0 +1,15 @@
+{
+  "name": "PENUMBRA: Operación Cadejo",
+  "short_name": "PENUMBRA",
+  "description": "Run & Gun retro de fantasía oscura salvadoreña.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06050a",
+  "theme_color": "#06050a",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

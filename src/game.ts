@@ -176,6 +176,18 @@ export class Game implements GameCtx {
     this.audio.startMusic('menu');
     if (this.isTouch) {
       this.setupTouchOverlay();
+      // Pedir pantalla completa al primer toque (gesto de usuario requerido).
+      const goFullscreen = (): void => {
+        const el = document.documentElement;
+        const req = (el as unknown as { requestFullscreen?: () => Promise<void> }).requestFullscreen;
+        if (!document.fullscreenElement && req) {
+          req.call(el).catch(() => {
+            /* no soportado o rechazado */
+          });
+        }
+      };
+      window.addEventListener('pointerdown', goFullscreen, { once: true });
+      window.addEventListener('touchend', goFullscreen, { once: true });
       // En menús, un tap en cualquier lado equivale a confirmar.
       const canvas = this.g.canvas;
       canvas.addEventListener(

@@ -2,7 +2,12 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#06050a" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>PENUMBRA: Operación Cadejo</title>
     <style>
       :root {
@@ -16,7 +21,8 @@
       html,
       body {
         width: 100%;
-        height: 100%;
+        height: 100vh;
+        height: 100dvh;
         background: #06050a;
         overflow: hidden;
         font-family: 'Courier New', ui-monospace, monospace;
@@ -28,6 +34,7 @@
         display: block;
         width: 100vw;
         height: 100vh;
+        height: 100dvh;
         object-fit: contain;
         background: #06050a;
         image-rendering: pixelated;
