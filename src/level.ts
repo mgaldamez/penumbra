@@ -138,39 +138,63 @@ export class Level {
     return false;
   }
 
+  // altura de la primera superficie (sólida o plataforma) en una columna desde feetRow hacia abajo
+  private columnTop(tx: number, feetRow: number, solid: boolean): number | null {
+    for (let ty = feetRow; ty < this.height; ty++) {
+      const c = this.tileAt(tx, ty);
+      if (solid ? this.isSolidTile(c) : this.isPlatformTile(c)) return ty * TILE;
+    }
+    return null;
+  }
+
   // detecta si hay plataforma de un solo sentido justo debajo del rect (para aterrizar)
   groundTopY(rect: { x: number; y: number; w: number; h: number }, centerOnly = false): number | null {
     // devuelve la superficie más alta bajo el rect que soporte al jugador cayendo
-    const x0 = centerOnly ? Math.floor((rect.x + rect.w / 2) / TILE) : Math.floor(rect.x / TILE);
-    const x1 = centerOnly ? x0 : Math.floor((rect.x + rect.w - 1) / TILE);
-    let result: number | null = null;
     const feetY = rect.y + rect.h;
     const feetRow = Math.floor(feetY / TILE);
-    for (let ty = feetRow; ty < this.height; ty++) {
-      const top = ty * TILE;
-      for (let tx = x0; tx <= x1; tx++) {
-        if (this.isSolidAt(tx, ty)) {
-          if (result === null || top < result) result = top;
-        }
+    if (centerOnly) {
+      // exige apoyo bajo ambos pies (centro ± 3px), no solo en 1 punto
+      const cx = rect.x + rect.w / 2;
+      const cols = Array.from(new Set([Math.floor((cx - 3) / TILE), Math.floor((cx + 3) / TILE)]));
+      let top: number | null = null;
+      for (const tx of cols) {
+        const t = this.columnTop(tx, feetRow, true);
+        if (t === null) return null;
+        if (top === null || t < top) top = t;
       }
+      return top;
+    }
+    const x0 = Math.floor(rect.x / TILE);
+    const x1 = Math.floor((rect.x + rect.w - 1) / TILE);
+    let result: number | null = null;
+    for (let tx = x0; tx <= x1; tx++) {
+      const t = this.columnTop(tx, feetRow, true);
+      if (t !== null && (result === null || t < result)) result = t;
     }
     return result;
   }
 
   // superficie de plataforma unidireccional más alta bajo el rect
   platformTopY(rect: { x: number; y: number; w: number; h: number }, centerOnly = false): number | null {
-    const x0 = centerOnly ? Math.floor((rect.x + rect.w / 2) / TILE) : Math.floor(rect.x / TILE);
-    const x1 = centerOnly ? x0 : Math.floor((rect.x + rect.w - 1) / TILE);
-    let result: number | null = null;
     const feetY = rect.y + rect.h;
     const feetRow = Math.floor(feetY / TILE);
-    for (let ty = feetRow; ty < this.height; ty++) {
-      const top = ty * TILE;
-      for (let tx = x0; tx <= x1; tx++) {
-        if (this.isPlatformTile(this.tileAt(tx, ty))) {
-          if (result === null || top < result) result = top;
-        }
+    if (centerOnly) {
+      const cx = rect.x + rect.w / 2;
+      const cols = Array.from(new Set([Math.floor((cx - 3) / TILE), Math.floor((cx + 3) / TILE)]));
+      let top: number | null = null;
+      for (const tx of cols) {
+        const t = this.columnTop(tx, feetRow, false);
+        if (t === null) return null;
+        if (top === null || t < top) top = t;
       }
+      return top;
+    }
+    const x0 = Math.floor(rect.x / TILE);
+    const x1 = Math.floor((rect.x + rect.w - 1) / TILE);
+    let result: number | null = null;
+    for (let tx = x0; tx <= x1; tx++) {
+      const t = this.columnTop(tx, feetRow, false);
+      if (t !== null && (result === null || t < result)) result = t;
     }
     return result;
   }
