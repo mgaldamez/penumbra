@@ -91,6 +91,32 @@ interface Body {
   onGround: boolean;
 }
 
+// Colisión horizontal: solo bloquean los tiles sólidos que el rect entra en este movimiento.
+// Los que ya solapaba antes de moverse (p.ej. el piso que se deja atrás al caer junto a un borde)
+// no actúan como pared; ese solapamiento lo resuelve el eje Y (aterrizar o seguir cayendo).
+function hitsSolidEntering(
+  level: Level,
+  prev: { x: number; y: number; w: number; h: number },
+  next: { x: number; y: number; w: number; h: number },
+): boolean {
+  const nx0 = Math.floor(next.x / TILE);
+  const nx1 = Math.floor((next.x + next.w - 1) / TILE);
+  const ny0 = Math.floor(next.y / TILE);
+  const ny1 = Math.floor((next.y + next.h - 1) / TILE);
+  const px0 = Math.floor(prev.x / TILE);
+  const px1 = Math.floor((prev.x + prev.w - 1) / TILE);
+  const py0 = Math.floor(prev.y / TILE);
+  const py1 = Math.floor((prev.y + prev.h - 1) / TILE);
+  for (let ty = ny0; ty <= ny1; ty++) {
+    for (let tx = nx0; tx <= nx1; tx++) {
+      if (!level.isSolidAt(tx, ty)) continue;
+      if (tx >= px0 && tx <= px1 && ty >= py0 && ty <= py1) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
 export function moveEntity(
   e: Body,
   dt: number,
@@ -103,9 +129,10 @@ export function moveEntity(
   if (!opts?.noGravity) e.vy = Math.min(e.vy + GRAVITY * gScale * dt, MAX_FALL * gScale);
 
   // eje X
+  const oldRect = { x: e.x, y: e.y, w: e.w, h: e.h };
   e.x += e.vx * dt;
   const rX = { x: e.x, y: e.y, w: e.w, h: e.h };
-  if (level.hitsSolid(rX)) {
+  if (hitsSolidEntering(level, oldRect, rX)) {
     if (e.vx > 0) {
       e.x = Math.floor((e.x + e.w) / TILE) * TILE - e.w;
     } else if (e.vx < 0) {
