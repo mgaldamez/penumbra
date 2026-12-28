@@ -438,6 +438,9 @@ export class Game implements GameCtx {
     this.input.syncGamepad();
     while (this.acc >= this.step) {
       this.update(this.step);
+      // los eventos de borde (jump, confirm) se limpian solo despues de un update:
+      // en pantallas de 120Hz+ hay frames de render sin paso fijo y endFrame() los perdería
+      this.input.endFrame();
       this.acc -= this.step;
     }
     // Mostrar los controles táctiles solo mientras se juega.
@@ -451,7 +454,6 @@ export class Game implements GameCtx {
       this.nameOverlay.classList.toggle('active', this.state === 'nameEntry');
     }
     this.render();
-    this.input.endFrame();
     requestAnimationFrame(this.loop);
   };
 
