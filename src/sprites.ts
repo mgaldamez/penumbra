@@ -184,13 +184,13 @@ function buildTile(theme: TileTheme, key: string): HTMLCanvasElement {
         px(g, 2, 5, '#4a4458'); px(g, 9, 9, '#262030'); px(g, 12, 4, '#332c40');
         break;
       case TILE_KEYS.platform: {
-        // floating one-way platform, themed per level
+        // floating one-way platform, themed per level (aligned with tile top y=0)
         const c = PLATFORM_COLORS[theme];
-        rect(g, 0, 3, TILE, 5, c.base);
-        rect(g, 0, 3, TILE, 1, c.top);
-        rect(g, 0, 7, TILE, 1, c.bottom);
-        px(g, 4, 5, c.detail);
-        px(g, 11, 5, c.detail);
+        rect(g, 0, 0, TILE, 5, c.base);
+        rect(g, 0, 0, TILE, 1, c.top);
+        rect(g, 0, 4, TILE, 1, c.bottom);
+        px(g, 4, 2, c.detail);
+        px(g, 11, 2, c.detail);
         break;
       }
       case TILE_KEYS.crystal:

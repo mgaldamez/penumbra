@@ -777,12 +777,16 @@ export class Game implements GameCtx {
       g.drawImage(bg, 0, 0);
     }
 
+    const camX = Math.round(this.cameraX);
+    g.save();
+    g.translate(-camX, 0);
+
     // oscurecer los pozos para que se lean como vacío (no el suelo del fondo)
     const groundY = this.level.spec.groundRow * TILE;
     for (const [a, b] of this.level.spec.pits) {
-      const px = a * TILE - this.cameraX;
+      const px = a * TILE;
       const pw = (b - a + 1) * TILE;
-      if (px + pw >= 0 && px <= VIEW_W) {
+      if (px + pw >= camX && px <= camX + VIEW_W) {
         g.fillStyle = '#030208';
         g.fillRect(px, groundY, pw, VIEW_H - groundY);
       }
@@ -794,20 +798,20 @@ export class Game implements GameCtx {
       tiles = buildTileSet(theme);
       this.tileSets.set(theme, tiles);
     }
-    const x0 = Math.floor(this.cameraX / TILE);
+    const x0 = Math.max(0, Math.floor(camX / TILE));
     const x1 = Math.min(this.level.width - 1, x0 + Math.ceil(VIEW_W / TILE) + 1);
     for (let tx = x0; tx <= x1; tx++) {
       for (let ty = 0; ty < this.level.height; ty++) {
         const c = this.level.grid[ty][tx];
         if (c === '.') continue;
         const spr = tiles[c];
-        if (spr) g.drawImage(spr, tx * TILE - this.cameraX, ty * TILE);
+        if (spr) g.drawImage(spr, tx * TILE, ty * TILE);
       }
     }
 
     // plataformas móviles
     for (const p of this.platforms) {
-      const px = Math.round(p.x - this.cameraX);
+      const px = Math.round(p.x);
       const py = Math.round(p.y);
       g.fillStyle = '#2c3340';
       g.fillRect(px, py, p.w, p.h);
@@ -819,7 +823,7 @@ export class Game implements GameCtx {
 
     // pinchos
     for (const s of this.spikes) {
-      const sx = Math.round(s.x - this.cameraX);
+      const sx = Math.round(s.x);
       const sy = Math.round(s.y);
       g.fillStyle = '#d0283a';
       const half = s.w / 2;
@@ -849,6 +853,8 @@ export class Game implements GameCtx {
     for (const p of this.projectiles) p.draw(g);
     // partículas
     for (const p of this.particles) p.draw(g);
+
+    g.restore();
 
     this.drawHUD();
     this.drawBanners();

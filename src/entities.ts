@@ -782,8 +782,9 @@ export class Player implements Body {
     const idx = this.aimDir;
     const d = AIM_DIRS[idx];
     const crouchOff = this.crouching ? 5 : 0;
+    const spriteY = this.y + this.h - this.sprites.h;
     const handX = this.x - 2 + (this.facing === 1 ? d.hx : 16 - d.hx);
-    const handY = this.y - 2 + d.hy + crouchOff;
+    const handY = spriteY + d.hy + crouchOff;
 
     const fire = (aimIdx: number): void => {
       const dd = AIM_DIRS[aimIdx];
@@ -842,7 +843,7 @@ export class Player implements Body {
 
   draw(g: CanvasRenderingContext2D): void {
     const sx = this.x - 2;
-    const sy = this.y - 2;
+    const sy = this.y + this.h - this.sprites.h;
     const spr = this.anim === 'run' ? this.sprites.run[this.runFrame] : this.sprites[this.anim];
     g.save();
     if (this.facing === -1) {
@@ -865,7 +866,7 @@ export class Player implements Body {
     if (!this.dead) {
       const crouchOff = this.crouching ? 5 : 0;
       const handX = this.x - 2 + (this.facing === 1 ? AIM_DIRS[this.aimDir].hx : 16 - AIM_DIRS[this.aimDir].hx);
-      const handY = this.y - 2 + AIM_DIRS[this.aimDir].hy + crouchOff;
+      const handY = sy + AIM_DIRS[this.aimDir].hy + crouchOff;
       g.save();
       drawGunBarrel(g, handX, handY, this.aimDir, this.weapon);
       if (this.fireFlash > 0) {
